@@ -6,8 +6,8 @@ import { getSessionEpoch, isCurrentSession } from "@/api/client"
 import { healthDate } from "@/lib/health-date"
 import type { HealthDraftStatus, HealthMealDraftItem, HealthDraftCandidates, HealthDraftBatchItem, HealthJournalBatchInput, NutritionFood } from "@/types"
 
-const button = "min-h-11 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-50"
-const field = "mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-3 text-sm text-text"
+const button = "pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-inset px-4 text-sm font-semibold text-text hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+const field = "mt-1.5 min-h-11 w-full min-w-0 rounded-2xl bg-inset px-4 text-[15px] text-text outline-none transition-shadow placeholder:text-text3 focus:bg-card focus:shadow-[inset_0_0_0_1.5px_var(--color-primary)] disabled:opacity-60"
 const meals = [{ value: "breakfast", label: "早餐" }, { value: "lunch", label: "午餐" }, { value: "dinner", label: "晚餐" }, { value: "snack", label: "加餐" }]
 const states: Record<string, string> = { as_sold: "出售状态", ready_to_eat: "即食", raw: "生", cooked: "熟" }
 type ReviewItem = HealthMealDraftItem & { food?: NutritionFood; amount: string; portionKey: string; portionCount: string; portionSource: "measured" | "estimated" }
@@ -129,8 +129,8 @@ export default function HealthMealDraftPanel() {
     } catch (error) { if (candidateId === candidateRequest.current && isCurrentSession(owner)) setCandidateMessage(errorMessage(error)) }
     finally { if (candidateId === candidateRequest.current && isCurrentSession(owner)) setCandidateBusy(false) }
   }
-  return <section className="mb-5 rounded-2xl border border-border bg-card p-4" aria-label="文字记餐草稿">
-    <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-bold">用一句话记餐</h2><button className={button} disabled={saving} onClick={toggle} aria-expanded={open}>{open ? "收起" : "打开文字记餐"}</button></div>
+  return <section className="mb-6 rounded-3xl bg-card p-5 shadow-card" aria-label="文字记餐草稿">
+    <div className="flex items-center justify-between gap-3"><h2 className="text-[16px] font-semibold">用一句话记餐</h2><button className={button} disabled={saving} onClick={toggle} aria-expanded={open}>{open ? "收起" : "打开文字记餐"}</button></div>
     {open && <div className="mt-3 space-y-3">
       <p className="text-xs leading-5 text-text2">仅把这段描述发送给已配置的 AI 整理，不读取你的健康档案。草稿需你核对后保存；未选择营养来源时不计算营养。</p>
       <p className="text-xs text-text2">{status ? status.enabled ? `今日可整理 ${status.quota.remaining}/${status.quota.limit} 次；请求发起后计次，失败也可能消耗额度。` : "文字整理尚未启用，可继续手动记餐。" : "正在读取服务状态；读取失败可重试。"}</p>
@@ -140,7 +140,7 @@ export default function HealthMealDraftPanel() {
       {!!items?.length && <>
         <p className="text-sm font-semibold">待核对 · {items.length} 个食物项，尚未保存</p>
         <div className="grid grid-cols-2 gap-3"><label className="text-xs">实际日期<input className={field} type="date" max={healthDate()} disabled={submitted} value={date} onChange={e => { setDate(e.target.value); setConfirmed(false) }} /></label><label className="text-xs">实际餐次<select className={field} disabled={submitted} value={meal} onChange={e => { setMeal(e.target.value); setConfirmed(false) }}><option value="">请选择</option>{meals.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label></div>
-        {items.map((item, index) => <div key={index} className="space-y-2 border-t border-border pt-3">
+        {items.map((item, index) => <div key={index} className="space-y-2 border-t border-border/70 pt-3">
           <p className="break-words text-xs leading-5 text-text2">原文：{item.evidence}</p>
           <label className="block text-xs">食物 {index + 1}<input className={field} maxLength={100} disabled={submitted} value={item.dish_name} onChange={e => { update(index, { dish_name: e.target.value, food: undefined }); if (searchIndex === index) closeCandidates() }} /></label>
           <label className="block text-xs">本人吃下的份量（可留空）<input className={field} maxLength={100} disabled={submitted} value={item.portion} onChange={e => update(index, { portion: e.target.value })} /></label>
@@ -148,17 +148,17 @@ export default function HealthMealDraftPanel() {
             <button className={`${button} inline-flex items-center gap-2`} disabled={submitted} onClick={() => openSearch(index)}><Search size={16} />{item.food ? "更换营养来源" : "查找营养来源"}</button>
             <button className={`${button} inline-flex items-center gap-2`} disabled={submitted} onClick={() => { if (searchIndex !== null) closeCandidates(); setItems(items.filter((_, i) => i !== index)); setConfirmed(false) }}><Trash2 size={16} />移除</button>
           </div>
-          {item.food && <div className="space-y-2 border-l-2 border-primary pl-3 text-xs">
+          {item.food && <div className="space-y-2 rounded-2xl bg-primary-light/60 px-3 py-2.5 text-xs">
             <div className="flex items-center justify-between gap-2"><span>{item.food.name} · {states[item.food.food_state] || item.food.food_state} · 每100{item.food.basis_unit} · {item.food.source === "package_label" ? "本人包装标签" : item.food.source === "standard_food" ? "已采纳目录" : "本人配方"}</span><button className="p-2" type="button" disabled={submitted} aria-label="清除营养来源" title="清除营养来源" onClick={() => update(index, { food: undefined, amount: "", portionKey: "", portionCount: "" })}><X size={16} /></button></div>
             {!!item.food.portions?.length && <label className="block">用量方式<select className={field} disabled={submitted} value={item.portionKey} onChange={e => update(index, { portionKey: e.target.value, portionCount: "", amount: "" })}><option value="">直接填写{item.food.basis_unit}</option>{item.food.portions.map(portion => <option key={portion.key} value={portion.key}>{portion.label} · 每份 {portion.amount}{item.food!.basis_unit}</option>)}</select></label>}
             {item.portionKey ? <label className="block">本人实际吃下的份数<input className={field} type="number" min="0.01" max="100" step="any" disabled={submitted} value={item.portionCount} onChange={e => update(index, { portionCount: e.target.value })} /></label> : <><label className="block">本人实际吃下的可食部分（{item.food.basis_unit}）<input className={field} type="number" min="0.01" max="10000" step="any" disabled={submitted} value={item.amount} onChange={e => update(index, { amount: e.target.value })} /></label>{!item.food.recipe && <label className="block">份量依据<select className={field} disabled={submitted} value={item.portionSource} onChange={e => update(index, { portionSource: e.target.value as "measured" | "estimated" })}><option value="measured">称量或量取</option><option value="estimated">估算</option></select></label>}</>}
             <p className="text-text2">{item.food.source_reference}</p>
           </div>}
-          {searchIndex === index && <div className="space-y-2 border border-border bg-bg p-3 text-xs">
+          {searchIndex === index && <div className="space-y-2 rounded-2xl bg-inset p-3 text-xs">
             <div className="flex gap-2"><input className={`${field} min-w-0 flex-1`} maxLength={100} disabled={submitted} value={searchQuery} onChange={e => { candidateRequest.current++; candidateAbort.current?.abort(); setCandidateBusy(false); setCandidates(null); setCandidateMessage(""); setSearchQuery(e.target.value) }} aria-label="搜索食物来源" /><button className={`${button} shrink-0`} disabled={submitted || candidateBusy || !searchQuery.trim()} onClick={() => void findCandidates()} aria-label="搜索候选" title="搜索候选"><Search size={18} /></button><button className={`${button} shrink-0`} title="关闭候选" aria-label="关闭候选" onClick={closeCandidates}><X size={18} /></button></div>
             {candidateBusy && <p>正在查找…</p>}{candidateMessage && <p role="status">{candidateMessage}</p>}
-            {!!candidates?.personal.length && <div><p className="font-semibold">我的食物</p>{candidates.personal.map(food => <button key={food.id} disabled={submitted || candidateBusy} className="block min-h-11 w-full border-b border-border py-2 text-left disabled:opacity-50" onClick={() => selectFood(index, food)}>{food.name} · {states[food.food_state] || food.food_state} · 每100{food.basis_unit} · {food.source_reference}</button>)}</div>}
-            {!!candidates?.catalog.length && <div><p className="font-semibold">标准目录</p>{candidates.catalog.map(food => <div key={food.id} className="border-b border-border py-2"><button disabled={submitted || candidateBusy} className="min-h-11 w-full text-left disabled:opacity-50" onClick={() => void adopt(index, food.id)}>加入我的食物并选择：{food.name} · {states[food.food_state] || food.food_state} · {food.provenance.dataset} {food.provenance.version}</button><p className="break-words text-text2">{food.provenance.license} · {food.provenance.reviewed_by} · {food.provenance.reviewed_at}</p><a className="break-all text-primary underline" href={food.provenance.url} target="_blank" rel="noreferrer">查看来源</a></div>)}</div>}
+            {!!candidates?.personal.length && <div><p className="font-semibold">我的食物</p>{candidates.personal.map(food => <button key={food.id} disabled={submitted || candidateBusy} className="block min-h-11 w-full border-b border-border/70 py-2 text-left disabled:opacity-50" onClick={() => selectFood(index, food)}>{food.name} · {states[food.food_state] || food.food_state} · 每100{food.basis_unit} · {food.source_reference}</button>)}</div>}
+            {!!candidates?.catalog.length && <div><p className="font-semibold">标准目录</p>{candidates.catalog.map(food => <div key={food.id} className="border-b border-border/70 py-2"><button disabled={submitted || candidateBusy} className="min-h-11 w-full text-left disabled:opacity-50" onClick={() => void adopt(index, food.id)}>加入我的食物并选择：{food.name} · {states[food.food_state] || food.food_state} · {food.provenance.dataset} {food.provenance.version}</button><p className="break-words text-text2">{food.provenance.license} · {food.provenance.reviewed_by} · {food.provenance.reviewed_at}</p><a className="break-all text-primary underline" href={food.provenance.url} target="_blank" rel="noreferrer">查看来源</a></div>)}</div>}
           </div>}
         </div>)}
         <label className="flex min-h-11 items-start gap-2 text-sm leading-6"><input className="mt-1.5" type="checkbox" disabled={submitted} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />已核对同一次实际食用、日期和餐次；份量属于我本人，已移除未吃或重复项目。</label>

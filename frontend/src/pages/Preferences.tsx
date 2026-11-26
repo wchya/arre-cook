@@ -8,7 +8,10 @@ import TagInput from "@/components/TagInput"
 import RequestState from "@/components/RequestState"
 import type { Preferences as Prefs } from "@/types"
 import toast from "react-hot-toast"
-import { Salad } from "lucide-react"
+import { Ban, Clock3, Flame, Heart, Minus, NotebookPen, Plus, Salad, ShieldAlert, Target, UsersRound, type LucideIcon } from "lucide-react"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import { textareaClass } from "@/components/ui/misc"
 
 const SPICE = [
   { v: -1, label: "不限", emoji: "🙂" },
@@ -25,11 +28,13 @@ const DEFAULT_TASTES = ["麻辣", "香辣", "酸辣", "鲜辣", "酸", "甜", "�
 
 const empty: Prefs = { avoid_ingredients: [], allergies: [], favorite_tastes: [], spice_level: -1, household_size: 0, max_cook_time: 0, goals: "", notes: "" }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Section({ title, icon: Icon, hint, children }: { title: string; icon: LucideIcon; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[22px] border border-border bg-card p-4 shadow-[0_1px_3px_rgba(0,0,0,.03),0_8px_24px_rgba(0,0,0,.04)]">
-      <div className="mb-0.5 text-[15px] font-extrabold">{title}</div>
-      {hint && <div className="mb-3 text-[11px] leading-relaxed text-text3">{hint}</div>}
+    <section className="rounded-3xl bg-card p-5 shadow-card">
+      <h2 className={`flex items-center gap-2 text-[16px] font-semibold text-text ${hint ? "mb-1" : "mb-3.5"}`}>
+        <Icon size={17} strokeWidth={2.2} className="shrink-0 text-primary" aria-hidden="true" />{title}
+      </h2>
+      {hint && <p className="mb-3.5 text-[12px] leading-relaxed text-text3">{hint}</p>}
       {children}
     </section>
   )
@@ -80,59 +85,54 @@ export default function Preferences() {
     <div className="animate-fadeUp pb-28">
       <PageHeader title="饮食偏好" subtitle="推荐引擎和 AI 助手都会遵守" icon={Salad} onBack={() => navigate(-1)} />
       {error ? <RequestState error={error} onRetry={() => { void refetch() }} /> : isLoading ? (
-        <div className="mx-auto max-w-[640px] space-y-3 px-5 py-4">
-          {[1, 2, 3].map((i) => <div key={i} className="skeleton h-32 rounded-[22px]" />)}
+        <div className="mx-auto max-w-[640px] space-y-4 px-4 pb-4 pt-2">
+          {[1, 2, 3].map((i) => <div key={i} className="skeleton h-32 rounded-3xl" />)}
         </div>
       ) : (
-        <div className="mx-auto max-w-[640px] space-y-3 px-5 py-4">
-          <Section title="🚫 过敏原" hint="含有这些食材的菜一律不推荐（任何情况下都不会放宽）">
+        <div className="mx-auto max-w-[640px] space-y-4 px-4 pb-4 pt-2">
+          <Section title="过敏原" icon={ShieldAlert} hint="含有这些食材的菜一律不推荐（任何情况下都不会放宽）">
             <TagInput value={form.allergies} onChange={(v) => patch({ allergies: v })} placeholder="如：花生、虾" suggestions={COMMON_ALLERGY} tone="red" />
           </Section>
 
-          <Section title="🙅 忌口" hint="推荐会避开这些食材；没有合适的菜时会提示你调整条件">
+          <Section title="忌口" icon={Ban} hint="推荐会避开这些食材；没有合适的菜时会提示你调整条件">
             <TagInput value={form.avoid_ingredients} onChange={(v) => patch({ avoid_ingredients: v })} placeholder="如：香菜、内脏" suggestions={COMMON_AVOID} />
           </Section>
 
-          <Section title="🌶 能吃多辣">
+          <Section title="能吃多辣" icon={Flame}>
             <div className="grid grid-cols-5 gap-1.5">
               {SPICE.map((s) => (
                 <button
                   key={s.v}
                   onClick={() => patch({ spice_level: s.v })}
-                  className={`flex flex-col items-center gap-0.5 rounded-2xl border-[1.5px] py-2.5 text-[11px] font-bold transition-all active:scale-95 ${form.spice_level === s.v ? "border-primary bg-primary-light text-primary" : "border-border bg-bg text-text2"}`}
+                  aria-pressed={form.spice_level === s.v}
+                  className={`pressable flex flex-col items-center gap-1 rounded-2xl py-3 text-[12px] font-medium transition-colors ${form.spice_level === s.v ? "bg-primary-action text-on-primary" : "bg-inset text-text2 hover:text-text"}`}
                 >
-                  <span className="text-[15px] leading-none">{s.emoji}</span>
+                  <span className="text-[16px] leading-none" aria-hidden="true">{s.emoji}</span>
                   {s.label}
                 </button>
               ))}
             </div>
           </Section>
 
-          <Section title="😋 喜欢的口味" hint="会作为口味画像的起点，新用户也能一上来就推得准">
-            <div className="flex flex-wrap gap-1.5">
+          <Section title="喜欢的口味" icon={Heart} hint="会作为口味画像的起点，新用户也能一上来就推得准">
+            <div className="flex flex-wrap gap-2">
               {tasteOptions.map((t) => {
                 const on = form.favorite_tastes.includes(t)
                 return (
-                  <button
-                    key={t}
-                    onClick={() => patch({ favorite_tastes: on ? form.favorite_tastes.filter((x) => x !== t) : [...form.favorite_tastes, t] })}
-                    aria-pressed={on}
-                    className={`min-h-11 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-95 ${on ? "border-pink bg-pink text-white" : "border-border bg-bg text-text2"}`}
-                  >
-                    {t}
-                  </button>
+                  <Chip key={t} selected={on} onClick={() => patch({ favorite_tastes: on ? form.favorite_tastes.filter((x) => x !== t) : [...form.favorite_tastes, t] })}>{t}</Chip>
                 )
               })}
             </div>
           </Section>
 
-          <Section title="⏱ 一道菜最多花多久">
+          <Section title="一道菜最多花多久" icon={Clock3}>
             <div className="grid grid-cols-5 gap-1.5">
               {COOK_TIMES.map((m) => (
                 <button
                   key={m}
                   onClick={() => patch({ max_cook_time: m })}
-                  className={`rounded-2xl border-[1.5px] py-2.5 text-[12px] font-bold transition-all active:scale-95 ${form.max_cook_time === m ? "border-mint bg-mint-light text-mint" : "border-border bg-bg text-text2"}`}
+                  aria-pressed={form.max_cook_time === m}
+                  className={`pressable rounded-2xl py-3 text-[12px] font-medium transition-colors ${form.max_cook_time === m ? "bg-primary-action text-on-primary" : "bg-inset text-text2 hover:text-text"}`}
                 >
                   {m === 0 ? "不限" : `${m} 分钟`}
                 </button>
@@ -140,53 +140,49 @@ export default function Preferences() {
             </div>
           </Section>
 
-          <Section title="👨‍👩‍👧 几个人吃饭">
+          <Section title="几个人吃饭" icon={UsersRound}>
             <div className="flex items-center gap-3">
-              <button onClick={() => patch({ household_size: Math.max(0, form.household_size - 1) })} aria-label="减少用餐人数" className="h-11 w-11 rounded-full border border-border bg-bg text-lg font-bold active:scale-95">−</button>
-              <div className="min-w-[72px] text-center text-[18px] font-black">{form.household_size === 0 ? "未设置" : `${form.household_size} 人`}</div>
-              <button onClick={() => patch({ household_size: Math.min(20, form.household_size + 1) })} aria-label="增加用餐人数" className="h-11 w-11 rounded-full border border-border bg-bg text-lg font-bold active:scale-95">+</button>
+              <button onClick={() => patch({ household_size: Math.max(0, form.household_size - 1) })} aria-label="减少用餐人数" className="pressable flex h-11 w-11 items-center justify-center rounded-full bg-inset text-text"><Minus size={18} aria-hidden="true" /></button>
+              <div className="tabular min-w-[80px] text-center text-[18px] font-bold text-text">{form.household_size === 0 ? "未设置" : `${form.household_size} 人`}</div>
+              <button onClick={() => patch({ household_size: Math.min(20, form.household_size + 1) })} aria-label="增加用餐人数" className="pressable flex h-11 w-11 items-center justify-center rounded-full bg-inset text-text"><Plus size={18} aria-hidden="true" /></button>
             </div>
           </Section>
 
-          <Section title="🎯 饮食目标">
-            <div className="flex flex-wrap gap-1.5">
+          <Section title="饮食目标" icon={Target}>
+            <div className="flex flex-wrap gap-2">
               {GOALS.map((g) => {
                 const on = goalList.includes(g)
                 return (
-                  <button
-                    key={g}
-                    onClick={() => patch({ goals: (on ? goalList.filter((x) => x !== g) : [...goalList, g]).join("、") })}
-                    aria-pressed={on}
-                    className={`min-h-11 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-all active:scale-95 ${on ? "border-purple bg-purple-light text-purple" : "border-border bg-bg text-text2"}`}
-                  >
-                    {g}
-                  </button>
+                  <Chip key={g} selected={on} onClick={() => patch({ goals: (on ? goalList.filter((x) => x !== g) : [...goalList, g]).join("、") })}>{g}</Chip>
                 )
               })}
             </div>
           </Section>
 
-          <Section title="📝 给 AI 的补充说明" hint="例如：孩子不吃辣、周末喜欢做硬菜、最近在控油">
+          <Section title="给 AI 的补充说明" icon={NotebookPen} hint="例如：孩子不吃辣、周末喜欢做硬菜、最近在控油">
             <textarea
               aria-label="给 AI 的补充说明"
               value={form.notes}
               maxLength={500}
               onChange={(e) => patch({ notes: e.target.value })}
               rows={3}
-              className="w-full resize-none rounded-2xl border-[1.5px] border-border bg-bg px-4 py-3 text-[14px] leading-relaxed outline-none focus:border-primary focus:bg-card"
+              className={`${textareaClass} resize-none`}
             />
           </Section>
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-[120] border-t border-glass-border glass px-5 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
-        <button
-          onClick={() => saveMut.mutate()}
-          disabled={!dirty || saveMut.isPending || isLoading || Boolean(error)}
-          className="mx-auto block h-12 w-full max-w-[640px] rounded-2xl bg-primary text-[15px] font-extrabold text-white shadow-[0_10px_24px_rgba(232,115,74,.3)] transition-all active:scale-[.98] disabled:opacity-40 disabled:shadow-none"
-        >
-          {saveMut.isPending ? "保存中…" : dirty ? "保存偏好" : "已保存"}
-        </button>
+      <div className="fixed inset-x-0 bottom-0 z-[120] glass shadow-float px-4 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+        <div className="mx-auto max-w-[640px]">
+          <Button
+            size="lg"
+            block
+            onClick={() => saveMut.mutate()}
+            disabled={!dirty || saveMut.isPending || isLoading || Boolean(error)}
+          >
+            {saveMut.isPending ? "保存中…" : dirty ? "保存偏好" : "已保存"}
+          </Button>
+        </div>
       </div>
     </div>
   )

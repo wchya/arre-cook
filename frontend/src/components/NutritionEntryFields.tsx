@@ -15,8 +15,8 @@ const fields: { key: keyof NutrientValues; label: string; unit: string }[] = [
 ]
 const states: Record<string, string> = { as_sold: "包装出售状态", ready_to_eat: "即食", raw: "生", cooked: "熟" }
 const blank = () => ({ name: "", basis_unit: "g" as "g" | "ml", food_state: "as_sold", source_reference: "", version: 1, nutrients: { energy_kcal: null, protein_g: null, carbohydrate_g: null, fat_g: null, fiber_g: null, sodium_mg: null } as NutrientValues })
-const input = "mt-1 min-h-11 w-full min-w-0 rounded-xl border border-border bg-bg px-3 text-sm"
-const button = "min-h-11 rounded-full border border-border px-4 text-xs font-semibold disabled:opacity-50"
+const input = "mt-1.5 min-h-11 w-full min-w-0 rounded-2xl bg-inset px-4 text-[15px] text-text outline-none transition-shadow placeholder:text-text3 focus:bg-card focus:shadow-[inset_0_0_0_1.5px_var(--color-primary)] disabled:opacity-60"
+const button = "pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-inset px-4 text-[13px] font-semibold text-text hover:text-primary disabled:pointer-events-none disabled:opacity-50"
 
 export default function NutritionEntryFields({ value, onChange, onBusyChange }: { value: FoodJournalInput; onChange: Dispatch<SetStateAction<FoodJournalInput>>; onBusyChange: (busy: boolean) => void }) {
   const { data: foods = [], error, refetch } = useQuery({ queryKey: ["nutrition-foods"], queryFn: healthApi.foods })
@@ -58,7 +58,7 @@ export default function NutritionEntryFields({ value, onChange, onBusyChange }: 
   const selected = foods.find(f => f.id === value.nutrition_food_id)
   const standardPortion = selected?.portions?.find(p => p.key === value.nutrition_portion_key)
   const keep = value.nutrition && value.nutrition_mode !== "clear" && value.nutrition_mode !== "replace"
-  return <fieldset className="space-y-3 rounded-2xl border border-border p-4">
+  return <fieldset className="space-y-3 rounded-2xl p-4 shadow-[inset_0_0_0_1px_var(--color-border)]">
     <legend className="px-2 text-sm font-semibold">营养标签、配方与食用量（可选）</legend>
     <p className="text-xs leading-5 text-text2">只填写包装上标明的数值。标签由你录入、未经平台核验；没有标签可跳过，未知不会算成零。</p>
     {keep && <div className="text-xs leading-5 text-text2">保留已记录的 {value.nutrition?.food_name} · {value.nutrition?.amount} {value.nutrition?.unit}（来源版本 {value.nutrition?.food_version}）。修改标签不会改变这份历史快照。</div>}
@@ -89,8 +89,8 @@ export default function NutritionEntryFields({ value, onChange, onBusyChange }: 
     {selected?.recipe && value.nutrition_mode === "replace" && <div className="text-xs leading-5 text-text2">整份成品 {selected.recipe.yield_g} g，按均匀混合分摊估算。{selected.recipe.ingredients.map(i => <p key={i.food_id}>{i.food_name} · {i.amount} {i.unit} · 标签 v{i.food_version}</p>)}</div>}
     {catalogOpen && <NutritionCatalogSearch onClose={() => setCatalogOpen(false)} onAdopted={food => { qc.setQueryData<NutritionFood[]>(["nutrition-foods"], current => [...(current || []).filter(f => f.id !== food.id), food]); setCatalogOpen(false); select(food); toast.success("已添加，请填写可食部分的实际食用量") }} />}
     {recipeOpen && <NutritionRecipeEditor foods={foods} existing={recipeEditing} onDeleted={id => { qc.setQueryData<NutritionFood[]>(["nutrition-foods"], current => (current || []).filter(f => f.id !== id)); setRecipeOpen(false); onChange(current => ({ ...current, nutrition_mode: "clear", nutrition_food_id: undefined, nutrition_amount: undefined, nutrition_portion_key: undefined, nutrition_portion_count: undefined })); toast.success("配方已删除") }} onClose={() => setRecipeOpen(false)} onSaved={food => { qc.setQueryData<NutritionFood[]>(["nutrition-foods"], current => [...(current || []).filter(f => f.id !== food.id), food]); setRecipeOpen(false); select(food); toast.success("配方已保存，请填写实际食用量") }} />}
-    {open && <div className="space-y-3 border-t border-border pt-4">
-      <h3 className="text-sm font-bold">{editing ? "修正营养标签" : "我的包装标签"}</h3>
+    {open && <div className="space-y-3 border-t border-border/70 pt-4">
+      <h3 className="text-[15px] font-semibold">{editing ? "修正营养标签" : "我的包装标签"}</h3>
       <label className="block text-xs">食物名称<input maxLength={100} value={draft.name} className={input} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
       <label className="block text-xs">来源说明<input maxLength={500} value={draft.source_reference} placeholder="品牌、包装规格、标签日期等" className={input} onChange={e => setDraft({ ...draft, source_reference: e.target.value })} /></label>
       <div className="grid grid-cols-2 gap-3">

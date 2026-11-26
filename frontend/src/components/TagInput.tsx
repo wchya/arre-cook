@@ -12,7 +12,7 @@ export default function TagInput({ value, onChange, placeholder, suggestions = [
 }) {
   const [draft, setDraft] = useState("")
   const composing = useRef(false)
-  const toneCls = tone === "red" ? "bg-red-light text-red" : tone === "mint" ? "bg-mint-light text-mint" : "bg-primary-light text-primary"
+  const toneCls = tone === "red" ? "bg-red-light text-red" : tone === "mint" ? "bg-card text-text2 shadow-[inset_0_0_0_1px_var(--color-border2)]" : "bg-primary-light text-primary"
 
   function add(raw: string) {
     const parts = raw.split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean)
@@ -29,7 +29,7 @@ export default function TagInput({ value, onChange, placeholder, suggestions = [
 
   return (
     <div>
-      <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-2xl border-[1.5px] border-border bg-bg px-2.5 py-2 transition-all focus-within:border-primary focus-within:bg-card">
+      <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-2xl bg-inset px-2.5 py-2 transition-shadow focus-within:bg-card focus-within:shadow-[inset_0_0_0_1.5px_var(--color-primary)]">
         {value.map((v) => (
           <span key={v} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ${toneCls}`}>
             {v}
@@ -59,13 +59,13 @@ export default function TagInput({ value, onChange, placeholder, suggestions = [
           }}
           onBlur={() => draft && add(draft)}
           placeholder={value.length === 0 ? placeholder : "继续添加…"}
-          className="min-w-[90px] flex-1 bg-transparent px-1 py-1 text-[14px] outline-none"
+          className="min-w-[90px] flex-1 bg-transparent px-1 py-1 text-[15px] text-text outline-none placeholder:text-text3"
         />
       </div>
       {rest.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {rest.slice(0, 12).map((s) => (
-            <button type="button" key={s} onClick={() => add(s)} className="min-h-11 rounded-full border border-dashed border-border2 px-3 py-2 text-xs font-medium text-text2 active:scale-95">
+            <button type="button" key={s} onClick={() => add(s)} className="pressable min-h-11 rounded-full bg-inset px-3.5 py-2 text-[13px] font-medium text-text2 hover:text-text">
               + {s}
             </button>
           ))}

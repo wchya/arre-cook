@@ -4,8 +4,8 @@ import { healthApi, errorMessage } from "@/api"
 import { getSessionEpoch, isCurrentSession } from "@/api/client"
 import type { NutritionFood } from "@/types"
 
-const input = "mt-1 min-h-11 w-full min-w-0 rounded-xl border border-border bg-bg px-3 text-sm"
-const button = "min-h-11 rounded-full border border-border px-4 text-xs font-semibold disabled:opacity-50"
+const input = "mt-1.5 min-h-11 w-full min-w-0 rounded-2xl bg-inset px-4 text-[15px] text-text outline-none transition-shadow placeholder:text-text3 focus:bg-card focus:shadow-[inset_0_0_0_1.5px_var(--color-primary)] disabled:opacity-60"
+const button = "pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-inset px-4 text-[13px] font-semibold text-text hover:text-primary disabled:pointer-events-none disabled:opacity-50"
 
 export default function NutritionRecipeEditor({ foods, existing, onSaved, onDeleted, onClose }: { foods: NutritionFood[]; existing?: NutritionFood; onSaved: (food: NutritionFood) => void; onDeleted: (id: number) => void; onClose: () => void }) {
   const [name, setName] = useState(existing?.name || "")
@@ -35,14 +35,14 @@ export default function NutritionRecipeEditor({ foods, existing, onSaved, onDele
     catch (e) { if (alive.current && isCurrentSession(epoch)) toast.error(errorMessage(e)) }
     finally { if (alive.current && isCurrentSession(epoch)) setBusy(false) }
   }
-  return <fieldset disabled={busy} className="space-y-3 border-t border-border pt-4">
-    <h3 className="text-sm font-bold">{existing ? "修正混合配方" : "新建混合配方"}</h3>
+  return <fieldset disabled={busy} className="space-y-3 border-t border-border/70 pt-4">
+    <h3 className="text-[15px] font-semibold">{existing ? "修正混合配方" : "新建混合配方"}</h3>
     <p className="text-xs leading-5 text-text2">适合直接混合的酸奶麦片等。先录入所有原料的标签或标准食物；不适用于加热、弃汤、沥水或未计入调料的食物。每次修正会采用当前标签版本，历史记录不变。</p>
     <label className="block text-xs">配方名称<input className={input} maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
     <label className="block text-xs">来源与制作说明<input className={input} maxLength={500} value={reference} onChange={e => setReference(e.target.value)} /></label>
     {rows.map((row, index) => {
       const food = labels.find(f => f.id === row.foodId)
-      return <div key={index} className="space-y-2 rounded-xl border border-border p-3">
+      return <div key={index} className="space-y-2 rounded-2xl p-3 shadow-[inset_0_0_0_1px_var(--color-border)]">
         <label className="block text-xs">原料 {index + 1}<select className={input} value={food ? row.foodId : ""} onChange={e => setRows(current => current.map((r, i) => i === index ? { foodId: Number(e.target.value), amount: "" } : r))}><option value="">{row.foodId ? "原标签已不可用，请重新选择" : "选择标签或标准食物"}</option>{labels.map(f => <option key={f.id} value={f.id}>{f.name} · {f.basis_unit} · {{ as_sold: "包装出售状态", ready_to_eat: "即食", raw: "生", cooked: "熟" }[f.food_state]} · v{f.version}</option>)}</select></label>
         <label className="block text-xs">实际加入量（{food?.basis_unit || "先选标签"}）<input className={input} type="number" min="0.01" max="10000" step="any" value={row.amount} onChange={e => setRows(current => current.map((r, i) => i === index ? { ...r, amount: e.target.value } : r))} /></label>
         <button type="button" className={button} disabled={rows.length <= 2} onClick={() => setRows(current => current.filter((_, i) => i !== index))}>移除原料</button>

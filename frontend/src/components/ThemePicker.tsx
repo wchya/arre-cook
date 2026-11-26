@@ -1,6 +1,8 @@
 import { useState } from "react"
-import { Check, Monitor, Moon, Palette, Sun, X } from "lucide-react"
+import { Check, ChevronRight, Monitor, Moon, Palette, Sun } from "lucide-react"
 import AnimatedBottomSheet from "@/components/AnimatedBottomSheet"
+import Button from "@/components/ui/Button"
+import { SheetHeader } from "@/components/ui/misc"
 import { displayModes, palettes } from "@/lib/appearance"
 import { useAppearanceStore } from "@/store/useAppearanceStore"
 
@@ -17,15 +19,12 @@ export default function ThemePicker({ variant = "compact" }: { variant?: "compac
       aria-label={`切换主题，当前${current.name}，${currentMode.name}`}
       className={variant === "row" ? "theme-trigger theme-trigger--row" : "theme-trigger"}>
       <span className="theme-trigger__icon"><Palette size={19} strokeWidth={2} /></span>
-      {variant === "row" ? <span className="min-w-0 flex-1 text-left"><span className="block text-sm font-semibold">页面主题</span><span className="block text-xs text-text3">{current.name} · {currentMode.name}</span></span> : <span className="theme-trigger__label">换肤</span>}
-      {variant === "row" && <span className="text-text3" aria-hidden="true">›</span>}
+      {variant === "row" ? <span className="min-w-0 flex-1 text-left"><span className="block text-[15px] font-medium">页面主题</span><span className="mt-0.5 block text-[12px] text-text3">{current.name} · {currentMode.name}</span></span> : <span className="theme-trigger__label">换肤</span>}
+      {variant === "row" && <ChevronRight size={18} className="shrink-0 text-text4" aria-hidden="true" />}
     </button>
     {open && <AnimatedBottomSheet label="页面主题" onClose={() => setOpen(false)} className="theme-sheet">
       {({ close }) => <>
-        <div className="theme-sheet__header">
-          <div><h2>换个颜色，好好吃饭</h2><p>选一套喜欢的配色，整站即刻切换</p></div>
-          <button type="button" onClick={close} aria-label="关闭主题设置" className="theme-close"><X size={20} /></button>
-        </div>
+        <SheetHeader title="换个颜色，好好吃饭" description="选一套喜欢的配色，整站即刻切换" onClose={close} />
         <fieldset><legend className="theme-legend">页面配色</legend>
           <div className="theme-options">
             {palettes.map((item) => <label key={item.id} className={`theme-option ${palette === item.id ? "is-selected" : ""}`}>
@@ -50,7 +49,7 @@ export default function ThemePicker({ variant = "compact" }: { variant?: "compac
           </div>
         </fieldset>
         <p className="theme-storage" role="status">{storageAvailable ? "偏好自动保存在此设备，下次打开依然是你喜欢的样子。" : "当前浏览器无法保存偏好，本次切换已生效。"}</p>
-        <button type="button" onClick={close} className="theme-done">就用这个主题</button>
+        <Button block size="lg" onClick={close}>就用这个主题</Button>
       </>}
     </AnimatedBottomSheet>}
   </>

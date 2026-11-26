@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { achievementsApi } from "@/api"
 import { useAuthStore } from "@/store/useAuthStore"
 import type { Achievement } from "@/types"
+import { Sparkles } from "lucide-react"
 
 const colors = ["#E8734A", "#6EC6B8", "#F5D76E", "#F4A8A0", "#8B5CF6", "#FFFFFF"]
 
@@ -158,21 +159,21 @@ export default function AchievementUnlockOverlay() {
   if (!display) return null
 
   return (
-    <div className={`achievement-unlock-layer ${leaving ? "is-leaving" : ""}`}>
+    <div className={`achievement-unlock-layer ${leaving ? "is-leaving" : ""}`} role="status" aria-live="polite">
       <div className="achievement-confetti-field" aria-hidden="true">
         {Array.from({ length: 32 }).map((_, i) => (
           <span key={i} className="achievement-confetti-piece" style={confettiStyle(i)} />
         ))}
       </div>
-      <div className="achievement-unlock-card">
+      <div className="achievement-unlock-card border-0! shadow-pop!">
         <div className="achievement-glow-ring" aria-hidden="true" />
-        <div className="achievement-icon-wrap">
+        <div className="achievement-icon-wrap border-0! bg-primary-light!">
           <span className="achievement-icon">{display.icon || "🏆"}</span>
         </div>
-        <div className="achievement-kicker">成就已解锁</div>
-        <div className="achievement-title">{display.name}</div>
-        <div className="achievement-desc">{display.description}</div>
-        {queueLen > 0 && <div className="achievement-chain">连续解锁中 · 还剩 {queueLen} 个</div>}
+        <div className="achievement-kicker gap-1 font-semibold!"><Sparkles size={12} strokeWidth={2.4} aria-hidden="true" />成就已解锁</div>
+        <div className="achievement-title font-bold! tracking-tight">{display.name}</div>
+        <div className="achievement-desc text-text3!">{display.description}</div>
+        {queueLen > 0 && <div className="achievement-chain tabular bg-inset! font-semibold! text-text2!">连续解锁中 · 还剩 {queueLen} 个</div>}
       </div>
     </div>
   )

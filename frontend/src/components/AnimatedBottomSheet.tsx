@@ -30,7 +30,7 @@ export default function AnimatedBottomSheet({
       .fromTo(
         sheetRef.current,
         { yPercent: 100 },
-        { yPercent: 0, duration: motionDuration(0.34), clearProps: "transform" },
+        { yPercent: 0, duration: motionDuration(0.42), ease: "expo.out", clearProps: "transform" },
         0,
       )
   }, { scope: rootRef })
@@ -62,7 +62,7 @@ export default function AnimatedBottomSheet({
 
   return createPortal(
     <div ref={rootRef} data-dialog-root className={`fixed inset-0 ${zIndexClass} flex items-end justify-center`} onClick={close}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[3px]" />
+      <div className="absolute inset-0 bg-scrim backdrop-blur-[2px]" />
       <div
         ref={sheetRef}
         role="dialog"
@@ -70,7 +70,7 @@ export default function AnimatedBottomSheet({
         aria-label={label}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`app-sheet relative w-full max-w-[640px] border-t border-border bg-card shadow-[0_-12px_40px_rgba(26,26,46,.14)] will-change-transform ${className}`}
+        className={`app-sheet relative w-full max-w-[640px] bg-card shadow-pop will-change-transform ${className}`}
       >
         {typeof children === "function" ? children({ close }) : children}
       </div>

@@ -4,6 +4,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { quotesApi } from "@/api"
 import type { Quote } from "@/types"
 import toast from "react-hot-toast"
+import { Pencil, Plus, Trash2, X } from "lucide-react"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import { Field, Tag, textareaClass } from "@/components/ui/misc"
 
 const scenes = [
   { key: "lunch", label: "午餐" },
@@ -86,84 +90,76 @@ export default function AdminQuotes() {
 
   if (loadError) return <div><RequestState error={loadError} onRetry={() => { void retryLoad() }} /></div>
 
-  if (isLoading) return <div className="p-8 text-center text-text2">加载中...</div>
+  if (isLoading) return <div className="p-8 text-center text-[14px] text-text3">加载中...</div>
 
   return (
-    <div className="px-5 py-4 max-w-[640px] mx-auto pb-20">
-      <div className="flex items-center justify-between mb-3.5">
-        <div className="text-lg font-bold">语录管理</div>
-        <button
-          onClick={() => { resetForm(); setShowForm(!showForm) }}
-          className="inline-flex items-center justify-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-semibold bg-primary text-white transition-all active:scale-96"
-        >
-          {showForm ? "取消" : "+ 添加语录"}
-        </button>
+    <div className="mx-auto max-w-[1080px] px-4 py-5 pb-20">
+      <div className="mb-4 flex items-center justify-between gap-3 px-1">
+        <h1 className="text-[26px] font-bold tracking-tight text-text">语录管理</h1>
+        <Button size="sm" variant={showForm ? "secondary" : "primary"} onClick={() => { resetForm(); setShowForm(!showForm) }}>
+          {showForm ? <><X size={15} aria-hidden="true" />取消</> : <><Plus size={15} aria-hidden="true" />添加语录</>}
+        </Button>
       </div>
 
       {showForm && (
-        <div className="bg-card rounded-2xl p-4 shadow-sm border border-border mb-4">
-          <div className="mb-3">
-            <label className="block text-[13px] font-semibold mb-1.5 text-text2">语录内容 *</label>
+        <div className="mb-5 space-y-4 rounded-3xl bg-card p-5 shadow-card">
+          <Field label="语录内容 *" htmlFor="quote-content">
             <textarea
+              id="quote-content"
               value={form.content}
               onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
               placeholder="一句温暖的话..."
               rows={3}
-              className="w-full py-2.5 px-3.5 rounded-[10px] border-[1.5px] border-border bg-bg text-sm outline-none min-h-[60px] resize-y leading-relaxed transition-all focus:border-primary"
+              className={textareaClass}
             />
-          </div>
-          <div className="mb-4">
-            <label className="block text-[13px] font-semibold mb-1.5 text-text2">场景</label>
+          </Field>
+          <Field label="场景">
             <div className="flex flex-wrap gap-2">
               {scenes.map((s) => (
-                <button
-                  key={s.key}
-                  onClick={() => setForm((f) => ({ ...f, scene: s.key }))}
-                  className={`px-3.5 py-1.5 rounded-full text-xs border-[1.5px] transition-all active:scale-95 ${form.scene === s.key ? "bg-primary text-white border-primary" : "border-border text-text2"}`}
-                >
+                <Chip key={s.key} selected={form.scene === s.key} onClick={() => setForm((f) => ({ ...f, scene: s.key }))}>
                   {s.label}
-                </button>
+                </Chip>
               ))}
             </div>
-          </div>
-          <button onClick={handleSubmit} className="w-full py-2.5 rounded-full text-sm font-semibold bg-primary text-white transition-all active:scale-96">
+          </Field>
+          <Button block onClick={handleSubmit}>
             {editId ? "更新语录" : "创建语录"}
-          </button>
+          </Button>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5 mb-3">
-        <button onClick={() => setFilterScene("")} className={`px-3 py-1.5 rounded-full text-xs border-[1.5px] transition-all whitespace-nowrap ${filterScene === "" ? "bg-primary text-white border-primary" : "border-border text-text2"}`}>
-          全部 ({allQuotes.length})
-        </button>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Chip selected={filterScene === ""} onClick={() => setFilterScene("")}>
+          全部 <span className="tabular">({allQuotes.length})</span>
+        </Chip>
         {scenes.map((s) => {
           const count = allQuotes.filter((q: Quote) => q.scene === s.key).length
           return (
-            <button key={s.key} onClick={() => setFilterScene(s.key)} className={`px-3 py-1.5 rounded-full text-xs border-[1.5px] transition-all whitespace-nowrap ${filterScene === s.key ? "bg-primary text-white border-primary" : "border-border text-text2"}`}>
-              {s.label} ({count})
-            </button>
+            <Chip key={s.key} selected={filterScene === s.key} onClick={() => setFilterScene(s.key)}>
+              {s.label} <span className="tabular">({count})</span>
+            </Chip>
           )
         })}
       </div>
 
-      <div className="bg-card rounded-2xl overflow-hidden shadow-sm border border-border">
+      <div className="overflow-hidden rounded-3xl bg-card shadow-card">
         {quotes.map((q: Quote) => (
-          <div key={q.id} className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0">
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium leading-relaxed">{q.content}</div>
-              <div className="flex gap-1.5 mt-1">
-                <span className="px-1.5 py-px rounded-full text-[10px] bg-primary-light text-primary">{sceneLabel(q.scene)}</span>
-                {!q.enabled && <span className="px-1.5 py-px rounded-full text-[10px] bg-bg text-text3">已禁用</span>}
+          <div key={q.id} className="flex min-h-[64px] items-center gap-3 border-b border-border/70 px-4 py-3.5 last:border-0">
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-medium leading-relaxed text-text">{q.content}</div>
+              <div className="mt-1.5 flex gap-1.5">
+                <Tag tone="primary">{sceneLabel(q.scene)}</Tag>
+                {!q.enabled && <Tag>已禁用</Tag>}
               </div>
             </div>
-            <div className="flex gap-1.5 flex-shrink-0">
-              <button onClick={() => startEdit(q)} className="w-8 h-8 rounded-[10px] flex items-center justify-center text-sm bg-bg transition-all active:bg-primary-light">✎</button>
-              <button onClick={() => { if (confirm("确定删除这条语录？")) deleteMut.mutate(q.id) }} className="w-8 h-8 rounded-[10px] flex items-center justify-center text-sm bg-bg transition-all active:bg-red-light active:text-red-500">🗑</button>
+            <div className="flex shrink-0 gap-1.5">
+              <Button size="icon-sm" variant="soft" aria-label="编辑语录" onClick={() => startEdit(q)}><Pencil size={15} aria-hidden="true" /></Button>
+              <button type="button" aria-label="删除语录" onClick={() => { if (confirm("确定删除这条语录？")) deleteMut.mutate(q.id) }} className="pressable flex h-9 w-9 items-center justify-center rounded-full bg-inset text-text3 transition-colors hover:bg-red-light hover:text-red"><Trash2 size={15} aria-hidden="true" /></button>
             </div>
           </div>
         ))}
         {quotes.length === 0 && (
-          <div className="py-12 text-center text-sm text-text3">{filterScene ? "该场景下暂无语录" : "还没有语录，去添加第一条吧"}</div>
+          <div className="py-12 text-center text-[13px] text-text3">{filterScene ? "该场景下暂无语录" : "还没有语录，去添加第一条吧"}</div>
         )}
       </div>
     </div>

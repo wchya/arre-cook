@@ -10,18 +10,21 @@ import { getDishImageUrl, getDishEmoji } from "@/lib/dish-image"
 import { videoLink } from "@/lib/video-link"
 import PhotoViewer from "@/components/PhotoViewer"
 import PageHeader, { HeaderIconButton } from "@/components/PageHeader"
-import SectionHeader from "@/components/SectionHeader"
 import DishCard from "@/components/DishCard"
-import { cardShadow } from "@/components/Card"
+import Button from "@/components/ui/Button"
+import { buttonVariants } from "@/components/ui/button-variants"
+import EmptyState from "@/components/ui/EmptyState"
+import Segmented from "@/components/ui/Segmented"
+import { Section, Tag } from "@/components/ui/misc"
 import type { Dish, DishRecordsStats } from "@/types"
 import toast from "react-hot-toast"
-import { ExternalLink, Pencil, Star } from "lucide-react"
+import { Camera, Carrot, ChefHat, Clock3, ExternalLink, Gauge, Heart, Lightbulb, ListOrdered, Minus, MoonStar, Pencil, Plus, Star, Sun, Timer, UtensilsCrossed, Volume2 } from "lucide-react"
 
 function diffLabel(d: string) { return d === "easy" ? "简单" : d === "medium" ? "中等" : "困难" }
 function mealLabel(m: string) {
-  if (m === "lunch") return "🍳 午餐"
-  if (m === "dinner") return "🍲 晚餐"
-  return "🍳🍲 午餐+晚餐"
+  if (m === "lunch") return "午餐"
+  if (m === "dinner") return "晚餐"
+  return "午餐+晚餐"
 }
 
 const moodEmojiMap: Record<string, string> = { yum: "😋", ok: "😐", no: "😵", great: "😋", meh: "😕" }
@@ -59,18 +62,18 @@ function IngredientCard({ ing, scale }: { ing: Ingredient; scale: number }) {
   const displayNum = parsed ? Math.round(num * scale * 100) / 100 : 0
 
   return (
-    <div className="bg-card p-2.5 rounded-[10px] text-center text-[13px] border border-border transition-all">
-      <div className="font-semibold mb-0.5">{ing.name}</div>
+    <div className="rounded-2xl bg-inset px-2 py-2.5 text-center text-[13px]">
+      <div className="mb-0.5 truncate font-semibold text-text">{ing.name}</div>
       {parsed ? (
         <div className="flex items-center justify-center gap-1.5 mt-0.5">
-          <button onClick={() => setNum((n) => Math.max(0, Math.round((n - 1) * 100) / 100))} aria-label={`减少${ing.name}用量`}
-            className="w-11 h-11 shrink-0 rounded-full bg-bg border border-border text-text2 flex items-center justify-center text-sm leading-none active:bg-primary-light">−</button>
-          <span className="text-[12px] text-text2 min-w-0 break-words">{scale === 1 ? num : displayNum}{parsed.unit}</span>
-          <button onClick={() => setNum((n) => Math.round((n + 1) * 100) / 100)} aria-label={`增加${ing.name}用量`}
-            className="w-11 h-11 shrink-0 rounded-full bg-bg border border-border text-text2 flex items-center justify-center text-sm leading-none active:bg-primary-light">+</button>
+          <button type="button" onClick={() => setNum((n) => Math.max(0, Math.round((n - 1) * 100) / 100))} aria-label={`减少${ing.name}用量`}
+            className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-text2 shadow-card hover:text-primary"><Minus size={14} strokeWidth={2.4} /></button>
+          <span className="tabular min-w-0 break-words text-[13px] text-text2">{scale === 1 ? num : displayNum}{parsed.unit}</span>
+          <button type="button" onClick={() => setNum((n) => Math.round((n + 1) * 100) / 100)} aria-label={`增加${ing.name}用量`}
+            className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-text2 shadow-card hover:text-primary"><Plus size={14} strokeWidth={2.4} /></button>
         </div>
       ) : (
-        ing.amount && <div className="text-[11px] text-text2">{scale === 1 ? ing.amount : ing.amount}</div>
+        ing.amount && <div className="text-[12px] text-text2">{scale === 1 ? ing.amount : ing.amount}</div>
       )}
     </div>
   )
@@ -98,11 +101,11 @@ function formatWeekday(dateStr: string): string {
   return weekdays[new Date(dateStr).getDay()]
 }
 
-function getMasteryLevel(count: number): { label: string; icon: string; color: string } {
-  if (count >= 10) return { label: "大师", icon: "👨‍🍳", color: "text-yellow bg-yellow-light border-yellow/20" }
-  if (count >= 6) return { label: "熟练", icon: "🔥", color: "text-primary bg-primary-light border-primary/20" }
-  if (count >= 3) return { label: "入门", icon: "✨", color: "text-mint bg-mint-light border-mint/20" }
-  return { label: "初学", icon: "🌱", color: "text-purple bg-purple-light border-purple/20" }
+function getMasteryLevel(count: number): { label: string; icon: string } {
+  if (count >= 10) return { label: "大师", icon: "👨‍🍳" }
+  if (count >= 6) return { label: "熟练", icon: "🔥" }
+  if (count >= 3) return { label: "入门", icon: "✨" }
+  return { label: "初学", icon: "🌱" }
 }
 
 export default function DishDetail() {
@@ -156,7 +159,7 @@ export default function DishDetail() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["favorites"] })
       qc.invalidateQueries({ queryKey: ["achievements"] })
-      toast.success(isFav ? "已取消收藏" : "❤ 已收藏")
+      toast.success(isFav ? "已取消收藏" : "已收藏")
     },
   })
 
@@ -168,7 +171,7 @@ export default function DishDetail() {
       meal_date: `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}-${String(new Date().getDate()).padStart(2,"0")}`,
     }),
     onSuccess: (_res, mealType) => {
-      toast.success("❤ 已记录！")
+      toast.success("已记录！")
       qc.invalidateQueries({ queryKey: ["records"] })
       qc.invalidateQueries({ queryKey: ["health-report"] })
       qc.invalidateQueries({ queryKey: ["achievements"] })
@@ -197,8 +200,8 @@ export default function DishDetail() {
 
   if (loadError) return <div><PageHeader title="菜品详情" onBack={() => navigate(-1)} /><RequestState error={loadError} onRetry={() => { void retryLoad() }} /></div>
 
-  if (isLoading) return <div className="p-8 text-center text-text2">加载中...</div>
-  if (!dish) return <div className="p-8 text-center text-text2">菜品不存在</div>
+  if (isLoading) return <div><PageHeader title="菜品详情" onBack={() => navigate(-1)} /><div className="mx-auto max-w-[640px] space-y-4 px-4"><div className="skeleton h-[248px] rounded-3xl" /><div className="skeleton h-7 w-1/2 rounded-lg" /><div className="skeleton h-40 rounded-3xl" /></div></div>
+  if (!dish) return <div><PageHeader title="菜品详情" onBack={() => navigate(-1)} /><EmptyState icon={UtensilsCrossed} title="菜品不存在" /></div>
 
   const ingredients: Ingredient[] = normalizeIngredients(asArray(dish.ingredients))
   const seasonings: Ingredient[] = normalizeIngredients(asArray(dish.seasonings))
@@ -210,7 +213,7 @@ export default function DishDetail() {
   const video = videoLink(dish.video_meta?.url) || videoLink(dish.video_url)
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen">
       <PageHeader
         title="菜品详情"
         subtitle={dish.name}
@@ -224,135 +227,125 @@ export default function DishDetail() {
         }
       />
 
-      <div className="relative h-[260px] bg-gradient-to-br from-primary-light to-pink-light overflow-hidden">
-        {getDishImageUrl(dish) ? (
-          <img src={getDishImageUrl(dish)!} alt={dish.name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-[80px]">{getDishEmoji(dish)}</div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-bg to-transparent" />
-        <button onClick={() => favMut.mutate()} className={`absolute bottom-4 right-5 w-11 h-11 rounded-full bg-card shadow-md flex items-center justify-center text-xl transition-all active:animate-heartbeat z-[1] ${isFav ? "text-primary" : ""}`}>
-          {isFav ? "❤" : "♡"}
-        </button>
-      </div>
+      <div className="mx-auto max-w-[640px] px-4" style={{ paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }}>
+        <div className="relative mb-5 h-[248px] overflow-hidden rounded-3xl bg-primary-light shadow-card">
+          {getDishImageUrl(dish) ? (
+            <img src={getDishImageUrl(dish)!} alt={dish.name} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-[80px]">{getDishEmoji(dish)}</div>
+          )}
+          <button type="button" onClick={() => favMut.mutate()} aria-label={isFav ? "取消收藏" : "收藏"} aria-pressed={isFav}
+            className={`pressable glass-strong absolute bottom-3 right-3 z-[1] flex h-11 w-11 items-center justify-center rounded-full shadow-float ${isFav ? "text-primary" : "text-text2"}`}>
+            <Heart size={20} strokeWidth={2.2} fill={isFav ? "currentColor" : "none"} />
+          </button>
+        </div>
 
-      <div className="px-5 py-5 max-w-[640px] mx-auto" style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom))" }}>
-        <div className="text-2xl font-extrabold mb-2">{dish.name}</div>
-        <div className="flex gap-2 flex-wrap mb-3">
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-primary-light text-primary">{dish.category}</span>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-mint-light text-mint">{dish.cook_time}分钟</span>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-primary-light text-primary">{diffLabel(dish.difficulty)}</span>
-          {tasteTags.map((t) => (
-            <span key={t} className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-pink-light text-pink">{t}</span>
-          ))}
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-purple-light text-purple">{mealLabel(dish.meal_type)}</span>
+        <h2 className="mb-3 px-1 text-[26px] font-bold leading-tight tracking-tight text-text">{dish.name}</h2>
+        <div className="mb-3 flex flex-wrap gap-1.5 px-1">
+          <Tag tone="primary">{dish.category}</Tag>
+          <Tag icon={<Clock3 size={12} />}>{dish.cook_time}分钟</Tag>
+          <Tag icon={<Gauge size={12} />}>{diffLabel(dish.difficulty)}</Tag>
+          {tasteTags.map((t) => <Tag key={t}>{t}</Tag>)}
+          <Tag>{mealLabel(dish.meal_type)}</Tag>
         </div>
 
         {dishTags.length > 0 && (
-          <div className="flex gap-1.5 flex-wrap mb-3">
-            {dishTags.map((t) => (
-              <span key={t} className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-bg text-text2 border border-border">#{t}</span>
-            ))}
+          <div className="mb-4 flex flex-wrap gap-1.5 px-1">
+            {dishTags.map((t) => <Tag key={t} tone="outline">#{t}</Tag>)}
           </div>
         )}
 
         {dish.remark && (
-          <div className={`bg-yellow-light rounded-xl p-3.5 mb-5 border border-yellow/20 ${cardShadow}`}>
-            <div className="text-[13px] text-yellow font-semibold mb-1">💡 小贴士</div>
-            <div className="text-[13px] text-text leading-relaxed">{dish.remark}</div>
+          <div className="mb-5 mt-4 flex gap-3 rounded-3xl bg-primary-light p-4">
+            <Lightbulb size={18} className="mt-0.5 flex-shrink-0 text-primary" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="mb-1 text-[13px] font-semibold text-primary">小贴士</div>
+              <div className="text-[14px] leading-relaxed text-text">{dish.remark}</div>
+            </div>
           </div>
         )}
 
         {dishStats.total_count > 0 && (
-          <div className={`bg-card rounded-2xl p-4 mb-5 border border-border ${cardShadow}`}>
-            <div className="flex items-center justify-between mb-3">
+          <div className="mb-6 mt-4 rounded-3xl bg-card p-5 shadow-card">
+            <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-base font-bold">做菜记录</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${mastery.color}`}>{mastery.icon} {mastery.label}</span>
+                <span className="text-[16px] font-semibold text-text">做菜记录</span>
+                <Tag tone="primary">{mastery.icon} {mastery.label}</Tag>
               </div>
-              <span className="text-[12px] text-text3">做了 {dishStats.total_count} 次</span>
+              <span className="tabular text-[12px] text-text3">做了 {dishStats.total_count} 次</span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="text-center bg-bg rounded-lg py-2">
-                <div className="text-base font-bold text-primary">{dishStats.lunch_count}</div>
-                <div className="text-[10px] text-text3">午餐</div>
-              </div>
-              <div className="text-center bg-bg rounded-lg py-2">
-                <div className="text-base font-bold text-mint">{dishStats.dinner_count}</div>
-                <div className="text-[10px] text-text3">晚餐</div>
-              </div>
-              <div className="text-center bg-bg rounded-lg py-2">
-                <div className="text-base font-bold text-text">{dishStats.avg_interval > 0 ? `${dishStats.avg_interval}天` : "-"}</div>
-                <div className="text-[10px] text-text3">平均间隔</div>
-              </div>
+            <div className="mb-3 grid grid-cols-3 gap-2">
+              {[
+                { value: dishStats.lunch_count, label: "午餐" },
+                { value: dishStats.dinner_count, label: "晚餐" },
+                { value: dishStats.avg_interval > 0 ? `${dishStats.avg_interval}天` : "-", label: "平均间隔" },
+              ].map((item) => (
+                <div key={item.label} className="rounded-2xl bg-inset py-2.5 text-center">
+                  <div className="tabular text-[17px] font-bold text-text">{item.value}</div>
+                  <div className="text-[11px] text-text3">{item.label}</div>
+                </div>
+              ))}
             </div>
 
             {dishStats.last_date && (
-              <div className="text-[11px] text-text3 mb-3">上次做：{formatRelativeDate(dishStats.last_date)}</div>
+              <div className="mb-3 text-[12px] text-text3">上次做：{formatRelativeDate(dishStats.last_date)}</div>
             )}
 
             {hasMoodData && (
               <div className="mb-2">
-                <div className="text-[11px] text-text3 mb-1.5">满意度</div>
-                <div className="flex h-3 rounded-full overflow-hidden bg-bg">
-                  {dishStats.yum_percent > 0 && <div className="bg-mint transition-all" style={{ width: `${dishStats.yum_percent}%` }} />}
-                  {dishStats.ok_percent > 0 && <div className="bg-yellow transition-all" style={{ width: `${dishStats.ok_percent}%` }} />}
-                  {dishStats.no_percent > 0 && <div className="bg-pink transition-all" style={{ width: `${dishStats.no_percent}%` }} />}
+                <div className="mb-1.5 text-[12px] text-text3">满意度</div>
+                <div className="flex h-2.5 overflow-hidden rounded-full bg-inset">
+                  {dishStats.yum_percent > 0 && <div className="bg-primary-action transition-all" style={{ width: `${dishStats.yum_percent}%` }} />}
+                  {dishStats.ok_percent > 0 && <div className="bg-primary/45 transition-all" style={{ width: `${dishStats.ok_percent}%` }} />}
+                  {dishStats.no_percent > 0 && <div className="bg-text4 transition-all" style={{ width: `${dishStats.no_percent}%` }} />}
                 </div>
-                <div className="flex gap-3 mt-1.5">
-                  {dishStats.yum_percent > 0 && <span className="text-[10px] text-text3 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-mint" />😋 好吃 {dishStats.yum_percent}%</span>}
-                  {dishStats.ok_percent > 0 && <span className="text-[10px] text-text3 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-yellow" />😐 一般 {dishStats.ok_percent}%</span>}
-                  {dishStats.no_percent > 0 && <span className="text-[10px] text-text3 flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-pink" />😵 不行 {dishStats.no_percent}%</span>}
+                <div className="mt-2 flex flex-wrap gap-3">
+                  {dishStats.yum_percent > 0 && <span className="tabular flex items-center gap-1 text-[11px] text-text3"><span className="h-2 w-2 rounded-full bg-primary-action" />😋 好吃 {dishStats.yum_percent}%</span>}
+                  {dishStats.ok_percent > 0 && <span className="tabular flex items-center gap-1 text-[11px] text-text3"><span className="h-2 w-2 rounded-full bg-primary/45" />😐 一般 {dishStats.ok_percent}%</span>}
+                  {dishStats.no_percent > 0 && <span className="tabular flex items-center gap-1 text-[11px] text-text3"><span className="h-2 w-2 rounded-full bg-text4" />😵 不行 {dishStats.no_percent}%</span>}
                 </div>
               </div>
             )}
 
             {dishStats.avg_rating > 0 && (
-              <div className="flex items-center gap-1 mt-2">
-                <span className="text-[11px] text-text3">平均评分</span>
+              <div className="mt-3 flex items-center gap-1.5">
+                <span className="text-[12px] text-text3">平均评分</span>
                 <div className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((s) => (
-                    <Star key={s} size={12} className={s <= Math.round(dishStats.avg_rating) ? "text-yellow fill-yellow" : "text-text4"} />
+                    <Star key={s} size={13} className={s <= Math.round(dishStats.avg_rating) ? "fill-primary text-primary" : "text-text4"} />
                   ))}
                 </div>
-                <span className="text-[11px] font-semibold text-text">{dishStats.avg_rating.toFixed(1)}</span>
+                <span className="tabular text-[12px] font-semibold text-text">{dishStats.avg_rating.toFixed(1)}</span>
               </div>
             )}
           </div>
         )}
 
         {dish.video_url && (
-          <div className="mb-5">
+          <div className="mb-6 mt-4">
             {video ? (
-              <a href={video.url} target="_blank" rel="noopener noreferrer"
-                className="w-full py-2.5 px-5 rounded-full text-sm font-semibold bg-pink-light text-pink border border-pink/30 transition-all active:scale-97 flex items-center justify-center gap-2">
+              <a href={video.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary", block: true })}>
                 <ExternalLink size={16} />
                 {`在${video.name}打开`}
               </a>
             ) : (
-              <div className="rounded-xl border border-border bg-bg px-4 py-3 text-center text-xs text-text3">目前仅支持抖音和哔哩哔哩播放</div>
+              <div className="rounded-2xl bg-inset px-4 py-3 text-center text-[12px] text-text3">目前仅支持抖音和哔哩哔哩播放</div>
             )}
           </div>
         )}
 
         {(ingredients.length > 0 || seasonings.length > 0) && (
-          <div className="mb-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div className="text-[15px] font-bold flex items-center gap-2"><span className="text-base">🥬</span> 食材</div>
-              <div className="flex items-center gap-1 bg-bg rounded-full px-1 py-0.5 border border-border">
-                {[1, 2, 3, 4].map((s) => (
-                  <button key={s} onClick={() => setPortionScale(s)} aria-pressed={portionScale === s}
-                    className={`min-h-11 min-w-11 px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${portionScale === s ? "bg-primary text-white" : "text-text3 active:bg-primary-light"}`}>
-                    {s}人份
-                  </button>
-                ))}
-              </div>
+          <section className="mb-6 mt-4 rounded-3xl bg-card p-5 shadow-card">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h3 className="flex items-center gap-2 text-[17px] font-bold text-text"><Carrot size={18} className="text-primary" aria-hidden="true" />食材</h3>
+              <Segmented label="份量" size="sm" className="w-[220px]" value={String(portionScale)} onChange={(v) => setPortionScale(Number(v))}
+                options={[1, 2, 3, 4].map((s) => ({ value: String(s), label: `${s}人份` }))} />
             </div>
             {ingredients.length > 0 && (
-              <div className="mb-3">
-                <div className="text-[12px] text-text3 font-semibold mb-1.5">配料</div>
-                <div className="grid grid-cols-2 min-[480px]:grid-cols-3 gap-2">
+              <div className="mb-4">
+                <div className="mb-2 text-[12px] font-medium text-text3">配料</div>
+                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3">
                   {ingredients.map((ing, i) => (
                     <IngredientCard key={`ing-${i}`} ing={ing} scale={portionScale} />
                   ))}
@@ -361,134 +354,138 @@ export default function DishDetail() {
             )}
             {seasonings.length > 0 && (
               <div>
-                <div className="text-[12px] text-text3 font-semibold mb-1.5">调料</div>
-                <div className="grid grid-cols-2 min-[480px]:grid-cols-3 gap-2">
+                <div className="mb-2 text-[12px] font-medium text-text3">调料</div>
+                <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3">
                   {seasonings.map((s, i) => (
                     <IngredientCard key={`sea-${i}`} ing={s} scale={portionScale} />
                   ))}
                 </div>
               </div>
             )}
-          </div>
+          </section>
         )}
 
         {steps.length > 0 && (
-          <div className="mb-6">
-            <div className="text-[15px] font-bold mb-2.5 flex items-center gap-2"><span className="text-base">📝</span> 制作步骤</div>
-            <div>
+          <section className="mb-6 rounded-3xl bg-card p-5 shadow-card">
+            <h3 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-text"><ListOrdered size={18} className="text-primary" aria-hidden="true" />制作步骤</h3>
+            <ol>
               {steps.map((s, i) => (
-                <div key={i} className="flex gap-3.5 py-3.5 border-b border-border last:border-0">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-[13px] font-bold">{i + 1}</div>
-                  <div className="flex-1">
-                    <div className="text-sm leading-relaxed pt-1">{s.text}</div>
-                    {s.time && <div className="text-[11px] text-text3 mt-1">⏱ {s.time}分钟</div>}
+                <li key={i} className="flex gap-3.5 border-b border-border/70 py-4 last:border-0 last:pb-1">
+                  <div className="tabular flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-light text-[13px] font-bold text-primary">{i + 1}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="pt-1 text-[15px] leading-relaxed text-text">{s.text}</div>
+                    {s.time && <div className="mt-1.5 flex items-center gap-1 text-[12px] text-text3"><Timer size={13} aria-hidden="true" />{s.time}分钟</div>}
                     {s.image && (
-                      <div className="mt-2 rounded-lg overflow-hidden border border-border">
-                        <img src={s.image!} alt="" className="w-full max-h-40 object-cover" loading="lazy" />
+                      <div className="mt-2.5 overflow-hidden rounded-2xl">
+                        <img src={s.image!} alt="" className="max-h-40 w-full object-cover" loading="lazy" />
                       </div>
                     )}
                   </div>
-                  <button
+                  <Button
+                    variant="soft"
+                    size="icon"
                     onClick={() => {
                       if ("speechSynthesis" in window) {
                         speechSynthesis.cancel()
                         const u = new SpeechSynthesisUtterance(s.text)
                         u.lang = "zh-CN"; u.rate = 0.9
                         speechSynthesis.speak(u)
-                        toast("🔊 正在播报...")
+                        toast("正在播报...")
                       }
                     }}
                     aria-label={`朗读第${i + 1}步`}
-                    className="flex-shrink-0 w-11 h-11 rounded-full bg-mint-light text-mint flex items-center justify-center text-sm active:bg-mint active:text-white transition-all mt-1"
-                  >▶</button>
-                </div>
+                    className="mt-0.5 text-text2"
+                  ><Volume2 size={16} /></Button>
+                </li>
               ))}
-            </div>
-          </div>
+            </ol>
+          </section>
         )}
 
-        <button onClick={() => navigate(`/dishes/${dishId}/cook`)} className="w-full py-3.5 px-7 rounded-full text-base font-semibold bg-primary text-white transition-all active:scale-96 hover:bg-primary-dark mb-6">🍳 开始做菜</button>
+        <Button size="lg" block onClick={() => navigate(`/dishes/${dishId}/cook`)} className="mb-7"><ChefHat size={18} />开始做菜</Button>
 
         {dishRecords.length > 0 && (
-          <div className="mb-6">
-            <SectionHeader title={<span className="flex items-center gap-2">📜 做菜回忆</span>} />
-
+          <Section title="做菜回忆">
             {allPhotos.length > 0 && (
               <div className="mb-4">
-                <div className="text-[11px] text-text3 mb-2">📷 回忆照片 ({allPhotos.length})</div>
-                <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
+                <div className="mb-2 flex items-center gap-1 px-1 text-[12px] text-text3"><Camera size={13} aria-hidden="true" />回忆照片 <span className="tabular">({allPhotos.length})</span></div>
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none">
                   {allPhotos.map((p, i) => (
-                    <div
+                    <button
+                      type="button"
                       key={i}
+                      aria-label={`查看回忆照片${i + 1}`}
                       onClick={() => { setViewerPhotos(allPhotos.map(x => x.url)); setViewerIdx(i); setShowViewer(true) }}
-                      className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-card border border-border cursor-pointer active:scale-95 transition-transform shadow-sm"
+                      className="pressable h-[72px] w-[72px] flex-shrink-0 overflow-hidden rounded-2xl bg-inset"
                     >
-                      <img src={p.url} alt="" className="w-full h-full object-cover" loading="lazy" />
-                    </div>
+                      <img src={p.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
             <div className="relative">
-              <div className="absolute left-[15px] top-1 bottom-1 w-[2px] bg-border" />
-              <div className="flex flex-col">
+              <div className="absolute bottom-3 left-[11px] top-3 w-[2px] rounded-full bg-border" />
+              <div className="flex flex-col gap-2.5">
                 {dishRecords.slice(0, 10).map((r) => (
-                  <div key={r.id} className="relative pl-10 pb-4">
-                    <div className="absolute left-[9px] top-1.5 w-[14px] h-[14px] rounded-full border-2 border-primary bg-card z-10 flex items-center justify-center">
-                      <div className={`w-[6px] h-[6px] rounded-full ${r.meal_type === "lunch" ? "bg-primary" : "bg-mint"}`} />
+                  <div key={r.id} className="relative pl-8">
+                    <div className="absolute left-[5px] top-5 z-10 h-[14px] w-[14px] rounded-full border-2 border-primary bg-card">
+                      <div className={`m-[2px] h-[6px] w-[6px] rounded-full ${r.meal_type === "lunch" ? "bg-primary" : "bg-primary/40"}`} />
                     </div>
-                    <div className={`bg-card rounded-xl p-3 border border-border ${cardShadow}`}>
-                      <div className="flex items-center justify-between mb-1.5">
+                    <div className="rounded-2xl bg-card p-3.5 shadow-card">
+                      <div className="mb-1.5 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] font-semibold">{formatRelativeDate(r.meal_date)}</span>
-                          <span className="text-[10px] text-text3">{formatWeekday(r.meal_date)}</span>
-                          <span className={`px-1.5 py-px rounded-full text-[10px] font-medium ${r.meal_type === "lunch" ? "bg-primary-light text-primary" : "bg-mint-light text-mint"}`}>
+                          <span className="text-[14px] font-semibold text-text">{formatRelativeDate(r.meal_date)}</span>
+                          <span className="text-[11px] text-text3">{formatWeekday(r.meal_date)}</span>
+                          <Tag tone={r.meal_type === "lunch" ? "primary" : "neutral"}>
                             {r.meal_type === "breakfast" ? "早餐" : r.meal_type === "lunch" ? "午餐" : "晚餐"}
-                          </span>
+                          </Tag>
                         </div>
                         {r.mood && (
                           <span className="text-lg">{moodEmojiMap[r.mood]}</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex flex-wrap items-center gap-2">
                         {r.rating > 0 && (
                           <div className="flex items-center gap-0.5">
                             {[1, 2, 3, 4, 5].map((s) => (
-                              <Star key={s} size={10} className={s <= r.rating ? "text-yellow fill-yellow" : "text-text4"} />
+                              <Star key={s} size={11} className={s <= r.rating ? "fill-primary text-primary" : "text-text4"} />
                             ))}
                           </div>
                         )}
                         {r.home_mood && (
-                          <span className="text-[10px] text-text3 flex items-center gap-0.5 bg-bg px-1.5 py-px rounded-full">
-                            {homeMoodEmojiMap[r.home_mood]} {homeMoodLabelMap[r.home_mood]}
-                          </span>
+                          <Tag>{homeMoodEmojiMap[r.home_mood]} {homeMoodLabelMap[r.home_mood]}</Tag>
                         )}
                         {r.remark && (
-                          <span className="text-[11px] text-text2">"{r.remark}"</span>
+                          <span className="text-[12px] text-text2">"{r.remark}"</span>
                         )}
                       </div>
                       {(r.photo || r.photos.length > 0) && (
-                        <div className="flex gap-1.5 mt-2 overflow-x-auto scrollbar-none">
+                        <div className="mt-2.5 flex gap-1.5 overflow-x-auto scrollbar-none">
                           {r.photo && (
-                            <div
+                            <button
+                              type="button"
+                              aria-label="查看照片"
                               onClick={() => { const all = [r.photo, ...r.photos]; setViewerPhotos(all); setViewerIdx(0); setShowViewer(true) }}
-                              className="w-14 h-14 rounded-md overflow-hidden flex-shrink-0 cursor-pointer active:scale-95 transition-transform border border-primary/20 ring-1 ring-primary/10"
+                              className="pressable h-14 w-14 flex-shrink-0 overflow-hidden rounded-xl ring-2 ring-primary/20"
                             >
-                              <img src={r.photo} alt="" className="w-full h-full object-cover" loading="lazy" />
-                            </div>
+                              <img src={r.photo} alt="" className="h-full w-full object-cover" loading="lazy" />
+                            </button>
                           )}
                           {r.photos.slice(0, r.photo ? 3 : 4).map((p, pi) => (
-                            <div
+                            <button
+                              type="button"
                               key={pi}
+                              aria-label="查看照片"
                               onClick={() => { const all = r.photo ? [r.photo, ...r.photos] : r.photos; setViewerPhotos(all); setViewerIdx(r.photo ? pi + 1 : pi); setShowViewer(true) }}
-                              className="w-11 h-11 rounded-md overflow-hidden flex-shrink-0 cursor-pointer active:scale-95 transition-transform border border-border"
+                              className="pressable h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl bg-inset"
                             >
-                              <img src={p} alt="" className="w-full h-full object-cover" loading="lazy" />
-                            </div>
+                              <img src={p} alt="" className="h-full w-full object-cover" loading="lazy" />
+                            </button>
                           ))}
                           {(r.photo ? r.photos.length - 3 : r.photos.length - 4) > 0 && (
-                            <div className="w-11 h-11 rounded-md flex-shrink-0 bg-bg border border-border2 flex items-center justify-center text-[10px] text-text3 font-medium">+{r.photo ? r.photos.length - 3 : r.photos.length - 4}</div>
+                            <div className="tabular flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-inset text-[11px] font-medium text-text3">+{r.photo ? r.photos.length - 3 : r.photos.length - 4}</div>
                           )}
                         </div>
                       )}
@@ -497,26 +494,27 @@ export default function DishDetail() {
                 ))}
               </div>
             </div>
-          </div>
+          </Section>
         )}
 
         {sameCategoryDishes.length > 0 && (
-          <div className="mb-6">
-            <SectionHeader title={<span className="flex items-center gap-2">🍽 同类菜品</span>} />
-            <div className="flex gap-3 overflow-x-auto scrollbar-none pb-1">
+          <Section title="同类菜品">
+            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-none">
               {sameCategoryDishes.map((d: Dish) => (
-                <div key={d.id} className="w-[130px] flex-shrink-0" onClick={() => navigate(`/dishes/${d.id}`)}>
-                  <DishCard dish={d} />
+                <div key={d.id} className="w-[140px] flex-shrink-0">
+                  <DishCard dish={d} onClick={() => navigate(`/dishes/${d.id}`)} />
                 </div>
               ))}
             </div>
-          </div>
+          </Section>
         )}
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 z-[210] glass px-5 py-3 flex gap-2.5 border-t border-glass-border" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
-        <button onClick={() => recordMut.mutate("lunch")} className="flex-1 py-2.5 rounded-full text-sm font-semibold bg-primary text-white transition-all active:scale-96">🍳 中午吃这个</button>
-        <button onClick={() => recordMut.mutate("dinner")} className="flex-1 py-2.5 rounded-full text-sm font-semibold bg-mint text-white transition-all active:scale-96">🍲 晚上吃这个</button>
+      <div className="fixed inset-x-0 bottom-0 z-[210] px-4 pt-2" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+        <div className="glass-strong mx-auto flex max-w-[640px] gap-2 rounded-full p-1.5 shadow-float">
+          <Button className="flex-1" onClick={() => recordMut.mutate("lunch")} loading={recordMut.isPending && recordMut.variables === "lunch"}><Sun size={16} />中午吃这个</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => recordMut.mutate("dinner")} loading={recordMut.isPending && recordMut.variables === "dinner"}><MoonStar size={16} />晚上吃这个</Button>
+        </div>
       </div>
 
       {showViewer && viewerPhotos.length > 0 && createPortal(

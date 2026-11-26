@@ -6,7 +6,10 @@ import { dishesApi, settingsApi } from "@/api"
 import { asArray } from "@/lib/utils"
 import type { Dish } from "@/types"
 import toast from "react-hot-toast"
-import { Search } from "lucide-react"
+import { Check, Copy, ListChecks, Pencil, Plus, Search, Trash2, X } from "lucide-react"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import { inputClass } from "@/components/ui/misc"
 
 const categoryEmojis: Record<string, string> = {
   川菜: "🌶", 湘菜: "🔥", 贵州菜: "🍲", 云南菜: "🍄", 粤菜: "🐟",
@@ -111,15 +114,8 @@ export default function AdminDishes() {
     setPage(1)
   }
 
-  const pillCls = (active: boolean) =>
-    `px-3 py-1.5 rounded-full text-xs border-[1.5px] transition-all whitespace-nowrap flex-shrink-0 ${active ? "bg-primary text-white border-primary" : "border-border text-text2"}`
-
-  const miniCls = (active: boolean, variant?: "mint" | "red") => {
-    if (active) return "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary text-white"
-    if (variant === "mint") return "px-2.5 py-1 rounded-full text-[11px] font-semibold border border-border text-text3"
-    if (variant === "red") return "px-2.5 py-1 rounded-full text-[11px] font-semibold border border-border text-text3"
-    return "px-2.5 py-1 rounded-full text-[11px] font-semibold border border-border text-text3"
-  }
+  const iconBtn = "pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-inset text-text2 transition-colors hover:bg-primary-light hover:text-primary"
+  const pageBtn = "pressable h-9 rounded-full bg-inset px-3.5 text-[12px] font-medium text-text2 disabled:opacity-35"
 
   const enabledOpts = [
     { key: "", label: "全部" },
@@ -130,179 +126,184 @@ export default function AdminDishes() {
   if (loadError) return <div><RequestState error={loadError} onRetry={() => { void retryLoad() }} /></div>
 
   return (
-    <div className="py-4 max-w-[640px] mx-auto pb-20">
-      <div className="flex items-center justify-between mb-3 px-5">
-        <div className="text-lg font-bold">菜品管理</div>
-        <div className="flex items-center gap-1.5">
-          <button
+    <div className="mx-auto max-w-[1080px] px-4 py-5 pb-20">
+      <div className="mb-4 flex items-center justify-between gap-3 px-1">
+        <h1 className="text-[26px] font-bold tracking-tight text-text">菜品管理</h1>
+        <div className="flex items-center gap-2">
+          <Button
+            size="icon"
+            variant={showSearch || search ? "primary" : "soft"}
+            aria-label="搜索菜品"
+            aria-pressed={showSearch}
             onClick={() => setShowSearch(!showSearch)}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${showSearch || search ? "bg-primary text-white" : "bg-card border border-border text-text2"}`}
           >
-            <Search size={15} />
-          </button>
-          <button
-            onClick={() => { setBatchMode(!batchMode); setSelected(new Set()) }}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border-[1.5px] transition-all ${batchMode ? "bg-primary text-white border-primary" : "border-border text-text2"}`}
-          >
+            <Search size={17} aria-hidden="true" />
+          </Button>
+          <Button size="sm" variant={batchMode ? "secondary" : "soft"} onClick={() => { setBatchMode(!batchMode); setSelected(new Set()) }}>
+            {batchMode ? <X size={15} aria-hidden="true" /> : <ListChecks size={15} aria-hidden="true" />}
             {batchMode ? "取消" : "批量"}
-          </button>
-          <button onClick={() => navigate("/admin/dishes/new")} className="inline-flex items-center justify-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-semibold bg-primary text-white transition-all active:scale-96">
-            + 添加
-          </button>
+          </Button>
+          <Button size="sm" onClick={() => navigate("/admin/dishes/new")}>
+            <Plus size={15} aria-hidden="true" />添加
+          </Button>
         </div>
       </div>
 
       {showSearch && (
-        <div className="mb-2 px-5">
-          <div className="flex items-stretch rounded-xl border-[1.5px] border-border bg-card overflow-hidden transition-all focus-within:border-primary">
-            <Search size={15} className="flex-shrink-0 my-auto ml-3 text-text3" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-              placeholder="搜索菜品名称..."
-              className="flex-1 min-w-0 py-2 px-2.5 bg-transparent text-sm outline-none"
-            />
-            {search && (
-              <button onClick={() => { setSearch(""); setPage(1) }} className="flex-shrink-0 px-2.5 text-text3 text-xs hover:text-primary transition-colors">✕</button>
-            )}
-          </div>
+        <div className="relative mb-3">
+          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text3" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="text"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+            placeholder="搜索菜品名称..."
+            aria-label="搜索菜品名称"
+            className={`${inputClass} !pl-11 !pr-11`}
+          />
+          {search && (
+            <button type="button" aria-label="清除搜索" onClick={() => { setSearch(""); setPage(1) }} className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-text3 transition-colors hover:bg-card hover:text-primary"><X size={15} aria-hidden="true" /></button>
+          )}
         </div>
       )}
 
-      <div className="flex gap-1.5 overflow-x-auto overscroll-x-contain scrollbar-none px-5" style={{ WebkitOverflowScrolling: "touch" }}>
-        <button onClick={() => { setFilterCategory(""); setPage(1) }} className={pillCls(filterCategory === "")}>全部</button>
+      <div className="-mx-4 flex gap-2 overflow-x-auto overscroll-x-contain scrollbar-none px-4" style={{ WebkitOverflowScrolling: "touch" }}>
+        <Chip selected={filterCategory === ""} onClick={() => { setFilterCategory(""); setPage(1) }}>全部</Chip>
         {categories.map((c) => (
-          <button key={c} onClick={() => { setFilterCategory(filterCategory === c ? "" : c); setPage(1) }} className={pillCls(filterCategory === c)}>
+          <Chip key={c} selected={filterCategory === c} onClick={() => { setFilterCategory(filterCategory === c ? "" : c); setPage(1) }}>
             {c}
-          </button>
+          </Chip>
         ))}
       </div>
 
-      <div className="flex items-center gap-1 mt-2 px-5 flex-wrap">
-        <span className="text-[10px] text-text3 font-semibold mr-0.5">餐次</span>
-        <button onClick={() => { setFilterMealType(""); setPage(1) }} className={miniCls(filterMealType === "")}>全部</button>
-        <button onClick={() => { setFilterMealType("lunch"); setPage(1) }} className={miniCls(filterMealType === "lunch")}>午餐</button>
-        <button onClick={() => { setFilterMealType("dinner"); setPage(1) }} className={miniCls(filterMealType === "dinner")}>晚餐</button>
-        <span className="w-px h-4 bg-border mx-1" />
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[12px] font-semibold text-text3">餐次</span>
+        <Chip size="sm" selected={filterMealType === ""} onClick={() => { setFilterMealType(""); setPage(1) }}>全部</Chip>
+        <Chip size="sm" selected={filterMealType === "lunch"} onClick={() => { setFilterMealType("lunch"); setPage(1) }}>午餐</Chip>
+        <Chip size="sm" selected={filterMealType === "dinner"} onClick={() => { setFilterMealType("dinner"); setPage(1) }}>晚餐</Chip>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[12px] font-semibold text-text3">状态</span>
         {enabledOpts.map((opt) => (
-          <button
+          <Chip
             key={opt.key}
+            size="sm"
+            selected={filterEnabled === opt.key}
             onClick={() => { setFilterEnabled(opt.key); setPage(1) }}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ${
-              filterEnabled === opt.key
-                ? opt.key === "false" ? "bg-red-light text-red"
-                  : opt.key === "true" ? "bg-mint-light text-mint"
-                  : "bg-primary text-white"
-                : "border border-border text-text3"
-            }`}
+            className={filterEnabled === opt.key && opt.key === "false" ? "!bg-red-light !text-red !shadow-none" : undefined}
           >
             {opt.label}
-          </button>
+          </Chip>
         ))}
       </div>
 
-      <div className="flex items-center gap-1 mt-1.5 px-5">
-        <span className="text-[10px] text-text3 font-semibold mr-0.5">难度</span>
-        <button onClick={() => { setFilterDifficulty(""); setPage(1) }} className={miniCls(filterDifficulty === "")}>全部</button>
-        <button onClick={() => { setFilterDifficulty("easy"); setPage(1) }} className={miniCls(filterDifficulty === "easy")}>简单</button>
-        <button onClick={() => { setFilterDifficulty("medium"); setPage(1) }} className={miniCls(filterDifficulty === "medium")}>中等</button>
-        <button onClick={() => { setFilterDifficulty("hard"); setPage(1) }} className={miniCls(filterDifficulty === "hard")}>困难</button>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[12px] font-semibold text-text3">难度</span>
+        <Chip size="sm" selected={filterDifficulty === ""} onClick={() => { setFilterDifficulty(""); setPage(1) }}>全部</Chip>
+        <Chip size="sm" selected={filterDifficulty === "easy"} onClick={() => { setFilterDifficulty("easy"); setPage(1) }}>简单</Chip>
+        <Chip size="sm" selected={filterDifficulty === "medium"} onClick={() => { setFilterDifficulty("medium"); setPage(1) }}>中等</Chip>
+        <Chip size="sm" selected={filterDifficulty === "hard"} onClick={() => { setFilterDifficulty("hard"); setPage(1) }}>困难</Chip>
       </div>
 
       {hasFilters && (
-        <div className="flex items-center gap-2 mt-2 px-5">
-          <span className="text-[11px] text-text2">共 {total} 条</span>
-          <button onClick={clearFilters} className="text-[11px] text-primary">清除筛选</button>
+        <div className="mt-3 flex items-center gap-2 px-1">
+          <span className="tabular text-[12px] text-text3">共 {total} 条</span>
+          <button type="button" onClick={clearFilters} className="text-[12px] font-semibold text-primary">清除筛选</button>
         </div>
       )}
 
-      <div className="px-5 mt-3">
+      <div className="mt-4">
         {batchMode && selected.size > 0 && (
-          <div className="mb-3 bg-primary-light rounded-2xl p-3 flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-primary">已选 {selected.size} 项</span>
-            <button onClick={selectAll} className="px-2.5 py-1 rounded-full text-[11px] bg-card font-semibold">
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-3xl bg-primary-light p-3">
+            <span className="tabular px-1 text-[13px] font-semibold text-primary">已选 {selected.size} 项</span>
+            <Button size="sm" variant="outline" onClick={selectAll}>
               {selected.size === dishes.length ? "取消全选" : "全选当前页"}
-            </button>
-            <button onClick={() => batchToggleMut.mutate({ ids: [...selected], enabled: true })} className="px-2.5 py-1 rounded-full text-[11px] bg-mint text-white font-semibold">批量启用</button>
-            <button onClick={() => batchToggleMut.mutate({ ids: [...selected], enabled: false })} className="px-2.5 py-1 rounded-full text-[11px] bg-text3 text-white font-semibold">批量禁用</button>
-            <button onClick={() => setShowBatchCat(true)} className="px-2.5 py-1 rounded-full text-[11px] bg-primary text-white font-semibold">改分类</button>
-            <button onClick={() => { if (confirm(`确定删除选中的 ${selected.size} 道菜品？`)) batchDeleteMut.mutate([...selected]) }} className="px-2.5 py-1 rounded-full text-[11px] bg-red-light0 text-white font-semibold">批量删除</button>
+            </Button>
+            <Button size="sm" onClick={() => batchToggleMut.mutate({ ids: [...selected], enabled: true })}>批量启用</Button>
+            <Button size="sm" variant="soft" onClick={() => batchToggleMut.mutate({ ids: [...selected], enabled: false })}>批量禁用</Button>
+            <Button size="sm" variant="outline" onClick={() => setShowBatchCat(true)}>改分类</Button>
+            <Button size="sm" variant="danger" onClick={() => { if (confirm(`确定删除选中的 ${selected.size} 道菜品？`)) batchDeleteMut.mutate([...selected]) }}>批量删除</Button>
           </div>
         )}
 
         {isLoading ? (
-          <div className="py-12 text-center text-text2">加载中...</div>
+          <div className="py-12 text-center text-[14px] text-text3">加载中...</div>
         ) : (
-          <div className="bg-card rounded-2xl overflow-hidden shadow-sm border border-border">
+          <div className="overflow-hidden rounded-3xl bg-card shadow-card md:grid md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r md:[&>*]:border-border/70">
             {dishes.map((d: Dish) => (
               <div
                 key={d.id}
                 onClick={() => { if (!batchMode) navigate(`/admin/dishes/${d.id}`) }}
-                className={`flex items-center gap-3 px-4 py-3 border-b border-border last:border-0 transition-all ${!d.enabled ? "opacity-50" : ""} ${batchMode ? "cursor-default" : "active:bg-bg cursor-pointer"} ${selected.has(d.id) ? "bg-primary-light/50" : ""}`}
+                className={`flex min-h-[68px] items-center gap-3 border-b border-border/70 px-4 py-3 transition-colors ${batchMode ? "cursor-default" : "cursor-pointer hover:bg-inset/60 active:bg-inset"} ${selected.has(d.id) ? "bg-primary-light/50" : ""}`}
               >
                 {batchMode && (
                   <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={selected.has(d.id)}
+                    aria-label={`选择「${d.name}」`}
                     onClick={() => toggleSelect(d.id)}
-                    className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all ${selected.has(d.id) ? "bg-primary border-primary text-white" : "border-border2"}`}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors ${selected.has(d.id) ? "bg-primary-action text-on-primary" : "shadow-[inset_0_0_0_2px_var(--color-border2)]"}`}
                   >
-                    {selected.has(d.id) && <span className="text-xs">✓</span>}
+                    {selected.has(d.id) && <Check size={14} strokeWidth={3} aria-hidden="true" />}
                   </button>
                 )}
-                <div className="w-10 h-10 rounded-[10px] bg-primary-light flex items-center justify-center text-xl flex-shrink-0">
-                  {d.image_url ? <img src={d.image_url} alt="" className="w-full h-full object-cover rounded-[10px]" /> : getEmoji(d)}
+                <div className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-light text-xl ${!d.enabled ? "opacity-50 grayscale" : ""}`}>
+                  {d.image_url ? <img src={d.image_url} alt="" className="h-full w-full object-cover" /> : getEmoji(d)}
                 </div>
-                <div className="flex-1 min-w-0 overflow-hidden">
-                  <div className="text-sm font-semibold truncate">{d.name}</div>
-                  <div className="text-[11px] text-text2 truncate">{d.category} · {d.cook_time}分钟 · {diffLabel(d.difficulty)} · {d.meal_type === "lunch" ? "午餐" : d.meal_type === "dinner" ? "晚餐" : "通用"}</div>
+                <div className={`min-w-0 flex-1 overflow-hidden ${!d.enabled ? "opacity-55" : ""}`}>
+                  <div className="truncate text-[15px] font-semibold text-text">{d.name}</div>
+                  <div className="tabular truncate text-[12px] text-text3">{d.category} · {d.cook_time}分钟 · {diffLabel(d.difficulty)} · {d.meal_type === "lunch" ? "午餐" : d.meal_type === "dinner" ? "晚餐" : "通用"}</div>
                 </div>
                 {!batchMode && (
-                  <div className="flex gap-1 flex-shrink-0">
+                  <div className="flex shrink-0 gap-1">
                     <button
+                      type="button"
+                      aria-label={d.enabled ? `禁用「${d.name}」` : `启用「${d.name}」`}
                       onClick={(e) => { e.stopPropagation(); toggleMut.mutate(d.id) }}
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-bold flex-shrink-0 transition-all active:scale-95 ${d.enabled ? "bg-mint-light text-mint" : "bg-bg text-text3"}`}
+                      className={`pressable flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-bold ${d.enabled ? "bg-primary-light text-primary" : "bg-inset text-text3"}`}
                     >
                       {d.enabled ? "开" : "关"}
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); cloneMut.mutate(d.id) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-xs bg-bg transition-all active:bg-primary-light flex-shrink-0">📋</button>
-                    <button onClick={(e) => { e.stopPropagation(); navigate(`/admin/dishes/${d.id}`) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-xs bg-bg transition-all active:bg-primary-light flex-shrink-0">✎</button>
-                    <button onClick={(e) => { e.stopPropagation(); if (confirm(`确定删除「${d.name}」吗？`)) deleteMut.mutate(d.id) }} className="w-7 h-7 rounded-lg flex items-center justify-center text-xs bg-bg transition-all active:bg-red-light active:text-red-500 flex-shrink-0">🗑</button>
+                    <button type="button" aria-label={`克隆「${d.name}」`} onClick={(e) => { e.stopPropagation(); cloneMut.mutate(d.id) }} className={iconBtn}><Copy size={15} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`编辑「${d.name}」`} onClick={(e) => { e.stopPropagation(); navigate(`/admin/dishes/${d.id}`) }} className={iconBtn}><Pencil size={15} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`删除「${d.name}」`} onClick={(e) => { e.stopPropagation(); if (confirm(`确定删除「${d.name}」吗？`)) deleteMut.mutate(d.id) }} className={`${iconBtn} hover:!bg-red-light hover:!text-red`}><Trash2 size={15} aria-hidden="true" /></button>
                   </div>
                 )}
               </div>
             ))}
             {dishes.length === 0 && (
-              <div className="py-12 text-center text-sm text-text3">{hasFilters ? "没有匹配的菜品" : "还没有菜品，去添加第一道菜吧"}</div>
+              <div className="py-12 text-center text-[13px] text-text3 md:col-span-2">{hasFilters ? "没有匹配的菜品" : "还没有菜品，去添加第一道菜吧"}</div>
             )}
           </div>
         )}
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-4">
-            <button onClick={() => setPage(1)} disabled={page <= 1} className="px-3 py-1.5 rounded-full text-xs border border-border disabled:opacity-30">首页</button>
-            <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="px-3 py-1.5 rounded-full text-xs border border-border disabled:opacity-30">上一页</button>
-            <span className="text-xs text-text2">{page}/{totalPages}</span>
-            <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="px-3 py-1.5 rounded-full text-xs border border-border disabled:opacity-30">下一页</button>
-            <button onClick={() => setPage(totalPages)} disabled={page >= totalPages} className="px-3 py-1.5 rounded-full text-xs border border-border disabled:opacity-30">末页</button>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => setPage(1)} disabled={page <= 1} className={pageBtn}>首页</button>
+            <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className={pageBtn}>上一页</button>
+            <span className="tabular px-1 text-[12px] text-text2">{page}/{totalPages}</span>
+            <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className={pageBtn}>下一页</button>
+            <button type="button" onClick={() => setPage(totalPages)} disabled={page >= totalPages} className={pageBtn}>末页</button>
           </div>
         )}
       </div>
 
       {showBatchCat && (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm" onClick={() => setShowBatchCat(false)}>
-          <div className="bg-card rounded-2xl p-5 w-full max-w-[320px] shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="text-base font-bold mb-3">批量修改分类</div>
-            <div className="flex flex-wrap gap-2 mb-4">
+        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-6 backdrop-blur-sm" onClick={() => setShowBatchCat(false)}>
+          <div role="dialog" aria-modal="true" aria-label="批量修改分类" className="w-full max-w-[340px] rounded-3xl bg-card p-5 shadow-pop" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 text-[17px] font-bold text-text">批量修改分类</div>
+            <div className="mb-5 flex flex-wrap gap-2">
               {categories.map((c) => (
-                <button key={c} onClick={() => setBatchCategory(c)} className={`px-3 py-1.5 rounded-full text-xs border-[1.5px] transition-all ${batchCategory === c ? "bg-primary text-white border-primary" : "border-border text-text2"}`}>
+                <Chip key={c} selected={batchCategory === c} onClick={() => setBatchCategory(c)}>
                   {c}
-                </button>
+                </Chip>
               ))}
             </div>
             <div className="flex gap-2.5">
-              <button onClick={() => setShowBatchCat(false)} className="flex-1 py-2.5 px-5 rounded-full text-sm font-semibold border-[1.5px] border-border2">取消</button>
-              <button onClick={() => batchCategory && batchCatMut.mutate({ ids: [...selected], category: batchCategory })} disabled={!batchCategory} className="flex-1 py-2.5 px-5 rounded-full text-sm font-semibold bg-primary text-white disabled:opacity-50">确定</button>
+              <Button block variant="soft" onClick={() => setShowBatchCat(false)}>取消</Button>
+              <Button block onClick={() => batchCategory && batchCatMut.mutate({ ids: [...selected], category: batchCategory })} disabled={!batchCategory}>确定</Button>
             </div>
           </div>
         </div>

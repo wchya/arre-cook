@@ -2,10 +2,14 @@ import RequestState from "@/components/RequestState"
 import { useMemo, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowRight, Check, Copy, Plus, Trash2, UsersRound } from "lucide-react"
+import { ArrowRight, BookOpen, Check, ChefHat, ChevronRight, Copy, Crown, Info, LogOut, MailOpen, Plus, Search, Send, ShoppingBasket, Trash2, UsersRound } from "lucide-react"
 import toast from "react-hot-toast"
 import { dishesApi, errorMessage, familyApi } from "@/api"
 import PageHeader from "@/components/PageHeader"
+import Button from "@/components/ui/Button"
+import EmptyState from "@/components/ui/EmptyState"
+import IconTile from "@/components/ui/IconTile"
+import { Section, Tag, inputClass } from "@/components/ui/misc"
 import { copyText } from "@/lib/clipboard"
 import type { Dish } from "@/types"
 
@@ -85,75 +89,85 @@ export default function Family() {
   if (loadError) return <div><PageHeader title="我的家庭" onBack={() => navigate(-1)} /><RequestState error={loadError} onRetry={() => { void retryLoad() }} /></div>
 
   return (
-    <div className="min-h-dvh bg-bg pb-12 text-text">
+    <div className="min-h-dvh pb-12 text-text">
       <PageHeader title="我的家庭" subtitle={data?.family?.name || "一起安排每一餐"} icon={UsersRound} onBack={() => navigate(-1)} />
-      <main className="mx-auto max-w-[640px] px-5 py-5">
-        {isLoading ? <div className="skeleton h-40 rounded-lg" /> : !hasFamily ? (
-          <div className="space-y-7">
-            {token && <section className="border-b border-border pb-6">
-              <h2 className="mb-3 text-[17px] font-bold">收到家庭邀请</h2>
-              <p className="mb-4 text-sm text-text2">使用受邀邮箱登录后，即可加入并共享菜单与买菜清单。</p>
-              <button disabled={busy} onClick={() => void join()} className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-white disabled:opacity-50">接受邀请 <ArrowRight size={16} /></button>
+      <main className="mx-auto max-w-[640px] px-4 pt-2">
+        {isLoading ? <div className="skeleton h-40 rounded-3xl" /> : !hasFamily ? (
+          <div className="space-y-4">
+            {token && <section className="rounded-3xl bg-card p-5 shadow-card">
+              <div className="mb-4 flex items-start gap-3">
+                <IconTile icon={MailOpen} />
+                <div className="min-w-0">
+                  <h2 className="text-[17px] font-bold">收到家庭邀请</h2>
+                  <p className="mt-1 text-[13px] leading-6 text-text2">使用受邀邮箱登录后，即可加入并共享菜单与买菜清单。</p>
+                </div>
+              </div>
+              <Button block size="lg" disabled={busy} onClick={() => void join()}>接受邀请 <ArrowRight size={16} /></Button>
             </section>}
-            <section className="border-b border-border pb-6">
-              <h2 className="mb-3 text-[17px] font-bold">创建家庭</h2>
+            <section className="rounded-3xl bg-card p-5 shadow-card">
+              <div className="mb-4 flex items-center gap-3">
+                <IconTile icon={UsersRound} />
+                <h2 className="text-[17px] font-bold">创建家庭</h2>
+              </div>
               <div className="flex gap-2">
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="家庭名称" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 outline-none focus:border-primary" />
-                <button disabled={!name.trim() || busy} onClick={() => void run(() => familyApi.create(name.trim()), "家庭已创建")} className="h-11 rounded-lg bg-primary px-4 font-semibold text-white disabled:opacity-50">创建</button>
+                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="家庭名称" aria-label="家庭名称" className={`${inputClass} min-w-0 flex-1`} />
+                <Button size="lg" className="h-12" disabled={!name.trim() || busy} onClick={() => void run(() => familyApi.create(name.trim()), "家庭已创建")}>创建</Button>
               </div>
             </section>
-            {!token && <p className="text-sm leading-relaxed text-text3">已有家庭？请通过家庭创建者发送的邀请链接加入。</p>}
+            {!token && <p className="px-1 text-[13px] leading-6 text-text3">已有家庭？请通过家庭创建者发送的邀请链接加入。</p>}
           </div>
         ) : (
           <>
-            {token && <p className="mb-4 rounded-lg bg-yellow-light p-3 text-sm text-text2">你已加入家庭。需要加入其他家庭时，请先退出当前家庭。</p>}
-            <div className="mb-5 grid grid-cols-4 border-b border-border" role="tablist" aria-label="家庭功能">
-              {tabs.map((item) => <button key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`h-11 border-b-2 text-sm font-semibold ${tab === item.id ? "border-primary text-primary" : "border-transparent text-text3"}`}>{item.label}</button>)}
+            {token && <p className="mb-4 flex items-start gap-2 rounded-2xl bg-primary-light p-3.5 text-[13px] leading-6 text-text2"><Info size={16} className="mt-1 shrink-0 text-primary" aria-hidden="true" />你已加入家庭。需要加入其他家庭时，请先退出当前家庭。</p>}
+            <div className="mb-6 grid grid-cols-4 gap-1 rounded-2xl bg-inset p-1" role="tablist" aria-label="家庭功能">
+              {tabs.map((item) => <button key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`h-10 rounded-xl text-[13px] transition-all duration-200 ${tab === item.id ? "bg-card font-semibold text-text shadow-card" : "font-medium text-text2 hover:text-text"}`}>{item.label}</button>)}
             </div>
 
             {tab === "members" && <div className="space-y-6">
-              {isOwner && <form onSubmit={(e) => { e.preventDefault(); const nextName = String(new FormData(e.currentTarget).get("name") || "").trim(); if (nextName && nextName !== data?.family?.name) void run(() => familyApi.rename(nextName), "家庭名称已更新") }} className="border-b border-border pb-5"><label className="text-xs font-semibold text-text3">家庭名称<div className="mt-2 flex gap-2"><input key={data?.family?.id} name="name" defaultValue={data?.family?.name} maxLength={30} className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 text-sm text-text" /><button disabled={busy} className="h-11 rounded-lg border border-border px-4 text-sm font-semibold disabled:opacity-50">保存</button></div></label></form>}
-              <section>
-                <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-bold">家庭成员</h2><span className="text-xs text-text3">{data?.members.length || 0}/12</span></div>
-                <div className="divide-y divide-border border-y border-border">
-                  {data?.members.map((member) => <div key={member.user_id} className="flex min-h-14 items-center gap-3 py-2">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-mint-light font-bold text-mint">{member.nickname.slice(0, 1)}</div>
-                    <div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{member.nickname} {member.role === "owner" && <span className="text-xs text-primary">创建者</span>}</div><div className="truncate text-xs text-text3">{member.email}</div></div>
-                    {isOwner && member.role !== "owner" && <button title="移除成员" aria-label={`移除${member.nickname}`} onClick={() => confirm(`移除 ${member.nickname}？`) && void run(() => familyApi.kick(member.user_id), "成员已移除")} className="p-2 text-text3"><Trash2 size={16} /></button>}
-                  </div>)}
+              {isOwner && <form onSubmit={(e) => { e.preventDefault(); const nextName = String(new FormData(e.currentTarget).get("name") || "").trim(); if (nextName && nextName !== data?.family?.name) void run(() => familyApi.rename(nextName), "家庭名称已更新") }} className="rounded-3xl bg-card p-4 shadow-card"><label className="block px-0.5 text-[13px] font-semibold text-text">家庭名称<div className="mt-2 flex gap-2"><input key={data?.family?.id} name="name" defaultValue={data?.family?.name} maxLength={30} className={`${inputClass} min-w-0 flex-1`} /><Button type="submit" variant="secondary" size="lg" className="h-12" disabled={busy}>保存</Button></div></label></form>}
+              <Section title="家庭成员" className="mb-0" action={<span className="tabular text-[12px] text-text3">{data?.members.length || 0}/12</span>}>
+                <div className="rounded-3xl bg-card px-4 shadow-card">
+                  <div className="divide-y divide-border/70">
+                    {data?.members.map((member) => <div key={member.user_id} className="flex min-h-[64px] items-center gap-3 py-2.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-[15px] font-semibold text-primary">{member.nickname.slice(0, 1)}</div>
+                      <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 truncate text-[15px] font-semibold">{member.nickname} {member.role === "owner" && <Tag tone="primary" icon={<Crown size={11} aria-hidden="true" />}>创建者</Tag>}</div><div className="truncate text-[12px] text-text3">{member.email}</div></div>
+                      {isOwner && member.role !== "owner" && <Button variant="ghost" size="icon" title="移除成员" aria-label={`移除${member.nickname}`} onClick={() => confirm(`移除 ${member.nickname}？`) && void run(() => familyApi.kick(member.user_id), "成员已移除")} className="text-text3 hover:text-red"><Trash2 size={17} /></Button>}
+                    </div>)}
+                  </div>
                 </div>
-              </section>
-              {isOwner && <section>
-                <h2 className="mb-3 text-base font-bold">邀请成员</h2>
-                <div className="flex gap-2"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="对方的邮箱" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 outline-none focus:border-primary" /><button disabled={!email.trim() || busy} onClick={() => void invite()} className="h-11 rounded-lg bg-primary px-4 font-semibold text-white disabled:opacity-50">邀请</button></div>
-                {inviteLink && <button onClick={() => void copyText(inviteLink, "邀请链接已复制")} className="mt-2 flex items-center gap-2 text-sm text-primary"><Copy size={15} />复制邀请链接</button>}
-                {(data?.invitations.length || 0) > 0 && <div className="mt-4 border-t border-border pt-3"><div className="mb-1 text-xs font-semibold text-text3">待接受邀请</div>{data?.invitations.map((invite) => <div key={invite.id} className="flex items-center justify-between py-2 text-sm"><span className="truncate">{invite.email}</span><button onClick={() => void run(() => familyApi.revoke(invite.id), "邀请已撤销")} className="shrink-0 px-2 text-xs text-red">撤销</button></div>)}</div>}
-              </section>}
-              <section className="border-t border-border pt-5">
-                {isOwner ? <div className="space-y-3">
-                  {data?.members.filter((m) => m.role !== "owner").length ? <label className="block text-xs text-text3">转让创建者身份<select defaultValue="" onChange={(e) => { const id = Number(e.target.value); if (id && confirm("确定转让家庭创建者身份？")) void run(() => familyApi.transfer(id), "已转让") }} className="mt-2 h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-text"><option value="">选择成员</option>{data?.members.filter((m) => m.role !== "owner").map((m) => <option key={m.user_id} value={m.user_id}>{m.nickname}</option>)}</select></label> : null}
-                  <button onClick={() => confirm("解散后家庭菜单和买菜清单将删除，家庭菜谱也会移除。确定解散？") && void run(familyApi.remove, "家庭已解散")} className="text-sm text-red">解散家庭</button>
-                </div> : <button onClick={() => confirm("确定退出家庭？") && void run(familyApi.leave, "已退出家庭")} className="text-sm text-red">退出家庭</button>}
+              </Section>
+              {isOwner && <Section title="邀请成员" className="mb-0">
+                <div className="rounded-3xl bg-card p-4 shadow-card">
+                  <div className="flex gap-2"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="对方的邮箱" aria-label="对方的邮箱" className={`${inputClass} min-w-0 flex-1`} /><Button size="lg" className="h-12" disabled={!email.trim() || busy} onClick={() => void invite()}><Send size={15} aria-hidden="true" />邀请</Button></div>
+                  {inviteLink && <Button variant="secondary" size="sm" className="mt-3" onClick={() => void copyText(inviteLink, "邀请链接已复制")}><Copy size={15} />复制邀请链接</Button>}
+                  {(data?.invitations.length || 0) > 0 && <div className="mt-4 rounded-2xl bg-inset/60 px-3 py-2"><div className="py-1 text-[12px] font-semibold text-text3">待接受邀请</div><div className="divide-y divide-border/70">{data?.invitations.map((invite) => <div key={invite.id} className="flex min-h-11 items-center justify-between gap-2 text-[14px]"><span className="truncate">{invite.email}</span><Button variant="ghost" size="sm" onClick={() => void run(() => familyApi.revoke(invite.id), "邀请已撤销")} className="text-red hover:text-red">撤销</Button></div>)}</div></div>}
+                </div>
+              </Section>}
+              <section className="rounded-3xl bg-card p-4 shadow-card">
+                {isOwner ? <div className="space-y-4">
+                  {data?.members.filter((m) => m.role !== "owner").length ? <label className="block px-0.5 text-[13px] font-semibold text-text">转让创建者身份<select defaultValue="" onChange={(e) => { const id = Number(e.target.value); if (id && confirm("确定转让家庭创建者身份？")) void run(() => familyApi.transfer(id), "已转让") }} className={`${inputClass} mt-2 font-normal`}><option value="">选择成员</option>{data?.members.filter((m) => m.role !== "owner").map((m) => <option key={m.user_id} value={m.user_id}>{m.nickname}</option>)}</select></label> : null}
+                  <Button variant="danger" block onClick={() => confirm("解散后家庭菜单和买菜清单将删除，家庭菜谱也会移除。确定解散？") && void run(familyApi.remove, "家庭已解散")}>解散家庭</Button>
+                </div> : <Button variant="danger" block onClick={() => confirm("确定退出家庭？") && void run(familyApi.leave, "已退出家庭")}><LogOut size={16} aria-hidden="true" />退出家庭</Button>}
               </section>
             </div>}
 
-            {tab === "plan" && (planError || sharedError || publicError || planLoading || sharedLoading || publicLoading ? <RequestState error={planError || sharedError || publicError} onRetry={() => { void retryPlan(); void retryShared(); void retryPublic() }} /> : <div className="space-y-5">
-              <p className="text-sm text-text3">每个餐次由家庭成员共同安排。菜谱选择仅包含公共菜谱和家庭菜谱。</p>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索公共菜谱" className="h-11 w-full rounded-lg border border-border bg-card px-3 outline-none focus:border-primary" />
-              <div className="divide-y divide-border border-y border-border">{dates.map((date) => <div key={date} className="py-3"><div className="mb-2 text-sm font-bold">{date.slice(5)} {date === localDate(0) ? "今天" : ""}</div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{["lunch", "dinner"].map((meal) => {
+            {tab === "plan" && (planError || sharedError || publicError || planLoading || sharedLoading || publicLoading ? <RequestState error={planError || sharedError || publicError} onRetry={() => { void retryPlan(); void retryShared(); void retryPublic() }} /> : <div className="space-y-4">
+              <p className="px-1 text-[13px] leading-6 text-text3">每个餐次由家庭成员共同安排。菜谱选择仅包含公共菜谱和家庭菜谱。</p>
+              <div className="relative"><Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text3" aria-hidden="true" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索公共菜谱" aria-label="搜索公共菜谱" className={`${inputClass} !pl-11`} /></div>
+              <div className="space-y-3">{dates.map((date) => <div key={date} className="rounded-3xl bg-card p-4 shadow-card"><div className="mb-3 flex items-center gap-2 text-[15px] font-semibold"><span className="tabular">{date.slice(5)}</span>{date === localDate(0) && <Tag tone="solid">今天</Tag>}</div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{["lunch", "dinner"].map((meal) => {
                 const selected = plan.find((p) => p.meal_date === date && p.meal_type === meal)?.dish.id || 0
-                return <label key={meal} className="flex items-center gap-2 text-sm"><span className="w-9 shrink-0 text-text3">{mealNames[meal]}</span><select value={selected} disabled={busy} onChange={(e) => void run(() => familyApi.setPlan(date, meal, Number(e.target.value)), "家庭菜单已更新")} className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-2"><option value={0}>暂未安排</option>{selected && !choices.some((d) => d.id === selected) && <option value={selected}>{plan.find((p) => p.dish.id === selected)?.dish.name}</option>}{choices.map((dish) => <option key={dish.id} value={dish.id}>{dish.name}</option>)}</select></label>
+                return <label key={meal} className="flex items-center gap-3 text-[14px]"><span className="w-9 shrink-0 text-[13px] font-medium text-text3">{mealNames[meal]}</span><select value={selected} disabled={busy} onChange={(e) => void run(() => familyApi.setPlan(date, meal, Number(e.target.value)), "家庭菜单已更新")} className={`${inputClass} h-11 min-w-0 flex-1 px-3 text-[14px]`}><option value={0}>暂未安排</option>{selected && !choices.some((d) => d.id === selected) && <option value={selected}>{plan.find((p) => p.dish.id === selected)?.dish.name}</option>}{choices.map((dish) => <option key={dish.id} value={dish.id}>{dish.name}</option>)}</select></label>
               })}</div></div>)}</div>
             </div>)}
 
-            {tab === "shopping" && (shoppingError || shoppingLoading ? <RequestState error={shoppingError} onRetry={() => { void retryShopping() }} /> : <div>
-              <form onSubmit={(e) => { e.preventDefault(); if (itemName.trim()) void run(async () => { await familyApi.addShopping(itemName.trim(), amount.trim()); setItemName(""); setAmount("") }, "已加入买菜清单") }} className="mb-5 flex gap-2"><input value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="食材" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-card px-3" /><input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="数量" className="h-11 w-20 rounded-lg border border-border bg-card px-2" /><button disabled={!itemName.trim() || busy} aria-label="添加食材" title="添加食材" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-white disabled:opacity-50"><Plus size={20} /></button></form>
-              {shopping.length === 0 ? <p className="py-8 text-center text-sm text-text3">买菜清单还没有食材</p> : <div className="divide-y divide-border border-y border-border">{shopping.map((item) => <div key={item.id} className="flex min-h-12 items-center gap-3"><button onClick={() => void run(() => familyApi.checkShopping(item.id, !item.checked), "已更新")} aria-label={item.checked ? "标记未购买" : "标记已购买"} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded border ${item.checked ? "border-mint bg-mint text-white" : "border-border2"}`}>{item.checked && <Check size={15} />}</button><div className={`min-w-0 flex-1 truncate text-sm ${item.checked ? "text-text3 line-through" : ""}`}>{item.name} {item.amount}</div><button onClick={() => void run(() => familyApi.deleteShopping(item.id), "已删除")} title="删除" aria-label={`删除${item.name}`} className="p-2 text-text3"><Trash2 size={16} /></button></div>)}</div>}
+            {tab === "shopping" && (shoppingError || shoppingLoading ? <RequestState error={shoppingError} onRetry={() => { void retryShopping() }} /> : <div className="space-y-4">
+              <form onSubmit={(e) => { e.preventDefault(); if (itemName.trim()) void run(async () => { await familyApi.addShopping(itemName.trim(), amount.trim()); setItemName(""); setAmount("") }, "已加入买菜清单") }} className="flex gap-2 rounded-3xl bg-card p-3 shadow-card"><input value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="食材" aria-label="食材" className={`${inputClass} min-w-0 flex-1`} /><input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="数量" aria-label="数量" className={`${inputClass} !w-20 shrink-0 px-3`} /><Button type="submit" size="icon" className="h-12 w-12" disabled={!itemName.trim() || busy} aria-label="添加食材" title="添加食材"><Plus size={20} /></Button></form>
+              {shopping.length === 0 ? <div className="rounded-3xl bg-card shadow-card"><EmptyState icon={ShoppingBasket} compact title="买菜清单还没有食材" /></div> : <ul className="divide-y divide-border/70 rounded-3xl bg-card px-4 shadow-card">{shopping.map((item) => <li key={item.id} className="flex min-h-[60px] items-center gap-2"><button onClick={() => void run(() => familyApi.checkShopping(item.id, !item.checked), "已更新")} aria-label={item.checked ? "标记未购买" : "标记已购买"} aria-pressed={item.checked} className="pressable -ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><span className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${item.checked ? "bg-primary-action text-on-primary" : "shadow-[inset_0_0_0_1.5px_var(--color-border2)]"}`}>{item.checked && <Check size={14} strokeWidth={3} />}</span></button><div className={`min-w-0 flex-1 truncate text-[15px] ${item.checked ? "text-text3 line-through" : "text-text"}`}>{item.name} <span className="text-[13px] text-text3">{item.amount}</span></div><Button variant="ghost" size="icon" onClick={() => void run(() => familyApi.deleteShopping(item.id), "已删除")} title="删除" aria-label={`删除${item.name}`} className="text-text3 hover:text-red"><Trash2 size={17} /></Button></li>)}</ul>}
             </div>)}
 
-            {tab === "dishes" && (sharedError || privateError || sharedLoading || privateLoading ? <RequestState error={sharedError || privateError} onRetry={() => { void retryShared(); void retryPrivate() }} /> : <div className="space-y-6">
-              <section><h2 className="mb-2 text-base font-bold">家庭菜谱</h2>{!shared?.items.length ? <p className="text-sm text-text3">还没有共享的菜谱</p> : <div className="divide-y divide-border border-y border-border">{shared.items.map((dish) => <DishRow key={dish.id} dish={dish} onOpen={() => navigate(`/dishes/${dish.id}`)} action={<button disabled={busy} onClick={() => void run(() => familyApi.importIngredients(dish.id), "食材已加入家庭买菜清单")} className="shrink-0 text-xs font-semibold text-mint disabled:opacity-50">加入买菜清单</button>} />)}</div>}</section>
-              <section><h2 className="mb-2 text-base font-bold">分享我的私房菜</h2><div className="divide-y divide-border border-y border-border">{privateDishes?.items.map((dish) => <DishRow key={dish.id} dish={dish} onOpen={() => navigate(`/dishes/${dish.id}`)} action={<button disabled={busy} onClick={() => void run(() => familyApi.shareDish(dish.id), "已复制到家庭菜谱")} className="shrink-0 text-xs font-semibold text-primary disabled:opacity-50">分享到家庭</button>} />)}</div>{!privateDishes?.items.length && <p className="text-sm text-text3">先创建私房菜，再分享给家庭。</p>}<button onClick={() => navigate("/dishes/new")} className="mt-3 flex items-center gap-1 text-sm font-semibold text-primary"><Plus size={16} />新建私房菜</button></section>
+            {tab === "dishes" && (sharedError || privateError || sharedLoading || privateLoading ? <RequestState error={sharedError || privateError} onRetry={() => { void retryShared(); void retryPrivate() }} /> : <div>
+              <Section title="家庭菜谱">{!shared?.items.length ? <div className="rounded-3xl bg-card shadow-card"><EmptyState icon={BookOpen} compact title="还没有共享的菜谱" /></div> : <div className="divide-y divide-border/70 rounded-3xl bg-card px-4 shadow-card">{shared.items.map((dish) => <DishRow key={dish.id} dish={dish} onOpen={() => navigate(`/dishes/${dish.id}`)} action={<Button variant="secondary" size="sm" disabled={busy} onClick={() => void run(() => familyApi.importIngredients(dish.id), "食材已加入家庭买菜清单")} className="h-8 px-3 text-[12px]">加入买菜清单</Button>} />)}</div>}</Section>
+              <Section title="分享我的私房菜" action={<Button variant="ghost" size="sm" onClick={() => navigate("/dishes/new")} className="text-primary"><Plus size={16} />新建私房菜</Button>}>{privateDishes?.items.length ? <div className="divide-y divide-border/70 rounded-3xl bg-card px-4 shadow-card">{privateDishes.items.map((dish) => <DishRow key={dish.id} dish={dish} onOpen={() => navigate(`/dishes/${dish.id}`)} action={<Button variant="secondary" size="sm" disabled={busy} onClick={() => void run(() => familyApi.shareDish(dish.id), "已复制到家庭菜谱")} className="h-8 px-3 text-[12px]">分享到家庭</Button>} />)}</div> : <div className="rounded-3xl bg-card shadow-card"><EmptyState icon={ChefHat} compact title="先创建私房菜，再分享给家庭。" /></div>}</Section>
             </div>)}
           </>
         )}
@@ -163,5 +177,5 @@ export default function Family() {
 }
 
 function DishRow({ dish, onOpen, action }: { dish: Dish; onOpen: () => void; action?: React.ReactNode }) {
-  return <div className="flex min-h-12 items-center gap-2 py-2"><button onClick={onOpen} className="min-w-0 flex-1 truncate text-left text-sm font-medium">{dish.name}</button>{action}<button onClick={onOpen} aria-label={`查看${dish.name}`} className="text-text3"><ArrowRight size={15} /></button></div>
+  return <div className="flex min-h-[60px] items-center gap-2 py-2"><button onClick={onOpen} className="min-w-0 flex-1 truncate text-left text-[15px] font-medium text-text">{dish.name}</button>{action}<button onClick={onOpen} aria-label={`查看${dish.name}`} className="pressable -mr-2 flex h-10 w-8 items-center justify-center text-text4 hover:text-text2"><ChevronRight size={18} /></button></div>
 }

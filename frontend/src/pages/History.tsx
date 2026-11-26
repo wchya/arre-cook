@@ -6,14 +6,15 @@ import { recordsApi, statsApi, dayRatingApi, uploadApi, getUploadErrorMessage } 
 import { useAuthStore } from "@/store/useAuthStore"
 import type { MealRecord, DayRating } from "@/types"
 import StatCard from "@/components/StatCard"
-import SectionHeader from "@/components/SectionHeader"
 import PageHeader from "@/components/PageHeader"
 import RequestState from "@/components/RequestState"
 import PhotoViewer from "@/components/PhotoViewer"
 import SwipeDeleteRow from "@/components/SwipeDeleteRow"
-import { cardShadow } from "@/components/Card"
+import Button from "@/components/ui/Button"
+import EmptyState from "@/components/ui/EmptyState"
+import { Field, Section, SheetHeader, Tag, textareaClass } from "@/components/ui/misc"
 import toast from "react-hot-toast"
-import { CalendarDays } from "lucide-react"
+import { CalendarDays, Camera, Check, ChevronLeft, ChevronRight, ImagePlus, MessageSquareText, Star, Utensils, X } from "lucide-react"
 
 const weekdays = ["日", "一", "二", "三", "四", "五", "六"]
 
@@ -45,9 +46,66 @@ function SwipeRowBg({ children, onDelete }: { children: React.ReactNode; onDelet
 
 function SwipeRowCard({ children, onDelete }: { children: React.ReactNode; onDelete: () => void }) {
   return (
-    <SwipeDeleteRow actionWidth={72} onDelete={onDelete} className={`rounded-2xl border border-border ${cardShadow}`}>
+    <SwipeDeleteRow actionWidth={72} onDelete={onDelete} className="rounded-3xl bg-card shadow-card">
       {children}
     </SwipeDeleteRow>
+  )
+}
+
+function MoodBadge({ r, onRate }: { r: MealRecord; onRate: (r: MealRecord) => void }) {
+  return r.mood ? (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onRate(r) }} aria-label={`修改评价：${r.dish_name}`}
+      className="pressable flex shrink-0 items-center gap-1.5 rounded-full bg-inset py-1 pl-1.5 pr-2.5">
+      <span className="text-lg leading-none">{moodEmojiMap[r.mood]}</span>
+      {r.remark && <span className="max-w-[64px] truncate text-[12px] text-text2">{r.remark}</span>}
+    </button>
+  ) : (
+    <Button size="sm" variant="secondary" className="h-8 px-3 text-[12px]" onClick={(e) => { e.stopPropagation(); onRate(r) }}>评价</Button>
+  )
+}
+
+function DishThumb({ r, size, onOpen }: { r: MealRecord; size: "sm" | "md"; onOpen: () => void }) {
+  return (
+    <span onClick={onOpen}
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-light ${size === "sm" ? "h-11 w-11 text-xl" : "h-12 w-12 text-2xl"}`}>
+      {r.dish_image_url ? <img src={r.dish_image_url} alt={r.dish_name} className="h-full w-full object-cover" /> : r.dish_emoji}
+    </span>
+  )
+}
+
+function MoodPicker({ options, value, onChange }: { options: { key: string; emoji: string; label: string }[]; value: string; onChange: (k: string) => void }) {
+  return (
+    <div role="radiogroup" aria-label="评价" className="mb-6 grid grid-cols-3 gap-2.5">
+      {options.map((m) => {
+        const active = value === m.key
+        return (
+          <button key={m.key} type="button" role="radio" aria-checked={active} onClick={() => onChange(m.key)}
+            className={`pressable flex flex-col items-center gap-1.5 rounded-2xl py-3.5 transition-colors ${active ? "bg-primary-light shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "bg-inset"}`}>
+            <span className="text-[30px] leading-none">{m.emoji}</span>
+            <span className={`text-[12px] font-medium ${active ? "text-primary" : "text-text2"}`}>{m.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function AddPhotoTile({ onClick, size, enabled }: { onClick: () => void; size: string; enabled: boolean }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="添加照片"
+      className={`pressable flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl bg-inset text-text3 shadow-[inset_0_0_0_1.5px_var(--color-border2)] hover:text-primary ${size} ${enabled ? "" : "opacity-70"}`}>
+      <ImagePlus size={18} strokeWidth={2} aria-hidden="true" />
+      <span className="text-[10px] font-medium">添加</span>
+    </button>
+  )
+}
+
+function RemovePhotoButton({ onClick }: { onClick: (e: React.MouseEvent) => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="删除照片"
+      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm active:bg-red">
+      <X size={12} strokeWidth={2.6} aria-hidden="true" />
+    </button>
   )
 }
 
@@ -377,302 +435,206 @@ export default function History() {
 
   const topDish = stats?.top_dishes?.[0]
 
+  const mealLabel = (t: string) => (t === "breakfast" ? "早餐" : t === "lunch" ? "午餐" : "晚餐")
+  const dayPhotos = dayRating?.photos ? parsePhotos(dayRating.photos) : []
+  const isTodaySelected = selectedDateKey === todayStr()
+
   return (
     <div className="animate-fadeUp">
       <PageHeader title="记录" subtitle="查看日历、评价和最近吃过的菜" icon={CalendarDays} />
 
-      <div className="px-5 py-4 max-w-[640px] mx-auto">
-        
-
-        <div className={`bg-card rounded-2xl p-3.5 mb-5 ${cardShadow} border border-border`}>
-          <div className="flex items-center justify-between mb-2.5">
-            <div className="text-base font-bold">{calYear} 年 {calMonth + 1} 月</div>
-            <div className="flex gap-2">
-              <button onClick={() => changeMonth(-1)} aria-label="上个月" className="w-11 h-11 rounded-full bg-bg flex items-center justify-center text-sm transition-all active:bg-primary-light">←</button>
-              <button onClick={() => changeMonth(1)} aria-label="下个月" className="w-11 h-11 rounded-full bg-bg flex items-center justify-center text-sm transition-all active:bg-primary-light">→</button>
+      <div className="mx-auto max-w-[640px] px-4 pb-8 pt-2">
+        <div className="mb-5 rounded-3xl bg-card p-4 shadow-card">
+          <div className="mb-3 flex items-center justify-between pl-1">
+            <div className="tabular text-[17px] font-bold tracking-tight text-text">{calYear} 年 {calMonth + 1} 月</div>
+            <div className="flex gap-1.5">
+              <Button variant="soft" size="icon-sm" onClick={() => changeMonth(-1)} aria-label="上个月"><ChevronLeft size={18} aria-hidden="true" /></Button>
+              <Button variant="soft" size="icon-sm" onClick={() => changeMonth(1)} aria-label="下个月"><ChevronRight size={18} aria-hidden="true" /></Button>
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {weekdays.map((w) => <div key={w} className="text-[10px] text-text3 font-semibold py-0.5">{w}</div>)}
+          <div className="grid grid-cols-7 gap-y-1 text-center">
+            {weekdays.map((w) => <div key={w} className="pb-1 text-[11px] font-medium text-text3">{w}</div>)}
             {calCells.map((cell, i) => {
-              const hasRecord = recordByDate.has(cell.dateKey)
               const recs = recordByDate.get(cell.dateKey) || []
               const hasLunch = recs.some((r) => r.meal_type === "lunch")
               const hasDinner = recs.some((r) => r.meal_type === "dinner")
+              const hasOther = recs.length > 0 && !hasLunch && !hasDinner
               const isSelected = cell.isCurrentMonth && selectedDay === cell.day
               const homeMood = cell.isCurrentMonth ? dayRatingByDate.get(cell.dateKey)?.home_mood : ""
               const homeMoodEmoji = homeMood ? homeMoodEmojiMap[homeMood] : ""
+              const dotClass = isSelected ? "bg-on-primary" : "bg-primary"
               return (
-                <button
-                  key={i}
-                  onClick={() => cell.isCurrentMonth && setSelectedDay(cell.day)}
-                  aria-label={cell.dateKey} aria-pressed={isSelected} disabled={!cell.isCurrentMonth}
-                  className={`h-11 flex items-center justify-center rounded-full text-[12px] cursor-pointer transition-all relative ${!cell.isCurrentMonth ? "text-text4" : ""} ${cell.isToday ? "font-bold text-primary" : ""} ${hasRecord ? "after:content-[''] after:absolute after:bottom-[2px] after:w-1 after:h-1 after:rounded-full " + (hasLunch && hasDinner ? "after:bg-gradient-to-r after:from-primary after:to-mint after:w-2 after:h-1 after:rounded-sm" : hasLunch ? "after:bg-primary" : "after:bg-mint") : ""} ${isSelected ? "bg-primary text-white font-bold after:bg-white" : "active:bg-primary-light"}`}
-                >
-                  {cell.day}
-                  {homeMoodEmoji && <span className="absolute -top-0.5 right-0 text-[10px] leading-none">{homeMoodEmoji}</span>}
-                </button>
+                <div key={i} className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => cell.isCurrentMonth && setSelectedDay(cell.day)}
+                    aria-label={cell.dateKey} aria-pressed={isSelected} disabled={!cell.isCurrentMonth}
+                    aria-current={cell.isToday ? "date" : undefined}
+                    className={`tabular relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-[14px] transition-colors duration-200 ${
+                      !cell.isCurrentMonth ? "text-text4/70" :
+                      isSelected ? "bg-primary-action font-semibold text-on-primary shadow-[0_6px_14px_-8px_var(--color-primary-action)]" :
+                      cell.isToday ? "font-semibold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]" :
+                      "text-text hover:bg-inset active:bg-primary-light"
+                    }`}
+                  >
+                    <span className="leading-none">{cell.day}</span>
+                    {recs.length > 0 && (
+                      <span className="absolute bottom-[5px] flex gap-[3px]" aria-hidden="true">
+                        {hasLunch && <span className={`h-1 w-1 rounded-full ${dotClass}`} />}
+                        {hasDinner && <span className={`h-1 w-1 rounded-full ${dotClass} opacity-55`} />}
+                        {hasOther && <span className={`h-1 w-1 rounded-full ${dotClass}`} />}
+                      </span>
+                    )}
+                    {homeMoodEmoji && <span className="absolute -right-0.5 -top-0.5 text-[10px] leading-none" aria-hidden="true">{homeMoodEmoji}</span>}
+                  </button>
+                </div>
               )
             })}
+          </div>
+          <div className="mt-3 flex items-center justify-center gap-4 text-[11px] text-text3" aria-hidden="true">
+            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" />午餐</span>
+            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary opacity-55" />晚餐</span>
           </div>
         </div>
 
         {(recordsError || recordsLoading) && <RequestState error={recordsError} onRetry={() => { void reloadRecords() }} compact />}
         {selectedDay !== null && !recordsError && !recordsLoading && (
-          <div className={`bg-card rounded-2xl overflow-hidden mb-5 ${cardShadow} border border-border animate-pop-soft`}>
-            <div className="px-4 py-3 bg-primary-light text-sm font-semibold text-primary flex items-center justify-between">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {calMonth + 1}月{selectedDay}日
-                {selectedDateKey === todayStr() && <span className="text-[10px] font-medium bg-primary text-white px-1.5 py-px rounded-full">今天</span>}
+          <div className="mb-7 overflow-hidden rounded-3xl bg-card shadow-card animate-pop-soft">
+            <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="tabular mr-0.5 text-[16px] font-semibold text-text">{calMonth + 1}月{selectedDay}日</span>
+                {isTodaySelected && <Tag tone="solid">今天</Tag>}
                 {dayRating?.home_mood && (
-                  <span className="text-[10px] font-medium bg-card/80 text-primary px-1.5 py-px rounded-full">
-                    {homeMoodEmojiMap[dayRating.home_mood] || "😃"} {homeMoodLabelMap[dayRating.home_mood] || "心情"}
-                  </span>
+                  <Tag tone="primary">{homeMoodEmojiMap[dayRating.home_mood] || "😃"} {homeMoodLabelMap[dayRating.home_mood] || "心情"}</Tag>
                 )}
               </div>
-              <button
-                onClick={openMealRating}
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all active:scale-95 ${dayRating?.mood ? "bg-mint text-white" : "bg-primary text-white"}`}
-              >
-                {dayRating?.mood ? "✓ 已评价" : "😌 评价"}
-              </button>
+              <Button size="sm" variant={dayRating?.mood ? "secondary" : "primary"} onClick={openMealRating} className="h-8 px-3 text-[12px]">
+                {dayRating?.mood ? <><Check size={14} aria-hidden="true" />已评价</> : <><Star size={14} aria-hidden="true" />评价</>}
+              </Button>
             </div>
             {selectedRecords.length === 0 ? (
-              <div className="py-5 px-4 text-center text-[13px] text-text3">{selectedDateKey === todayStr() ? "今天还没有记录哦~" : "这天没有记录"}</div>
+              <EmptyState compact icon={Utensils} title={isTodaySelected ? "今天还没有记录哦~" : "这天没有记录"} className="py-6" />
             ) : (
-              selectedRecords.map((r) => (
-                <SwipeRowBg key={r.id} onDelete={() => deleteMut.mutate(r.id)}>
-                  <div className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0 transition-all active:bg-bg w-full text-left cursor-pointer">
-                    <span onClick={() => navigate(`/dishes/${r.dish_id}`)} className={`w-10 h-10 rounded-[10px] flex items-center justify-center text-xl flex-shrink-0 overflow-hidden ${r.meal_type === "lunch" ? "bg-primary-light" : "bg-mint-light"}`}>
-                      {r.dish_image_url ? <img src={r.dish_image_url} alt={r.dish_name} className="w-full h-full object-cover" /> : r.dish_emoji}
-                    </span>
-                    <div className="flex-1 min-w-0" onClick={() => navigate(`/dishes/${r.dish_id}`)}>
-                      <div className="text-sm font-semibold mb-px">{r.dish_name}</div>
-                      <div className="text-[11px] text-text2">{r.meal_type === "breakfast" ? "早餐" : r.meal_type === "lunch" ? "午餐" : "晚餐"}</div>
-                    </div>
-                    {r.mood ? (
-                      <div onClick={(e) => { e.stopPropagation(); openRating(r) }} className="flex-shrink-0 flex items-center gap-1 cursor-pointer active:scale-95 transition-transform">
-                        <span className="text-lg">{moodEmojiMap[r.mood]}</span>
-                        {r.remark && <span className="text-[11px] text-text2 max-w-[60px] truncate">{r.remark}</span>}
+              <div className="[&>*+*]:border-t [&>*+*]:border-border/70">
+                {selectedRecords.map((r) => (
+                  <SwipeRowBg key={r.id} onDelete={() => deleteMut.mutate(r.id)}>
+                    <div className="flex w-full min-h-[64px] cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-inset">
+                      <DishThumb r={r} size="sm" onOpen={() => navigate(`/dishes/${r.dish_id}`)} />
+                      <div className="min-w-0 flex-1" onClick={() => navigate(`/dishes/${r.dish_id}`)}>
+                        <div className="truncate text-[15px] font-medium text-text">{r.dish_name}</div>
+                        <div className="mt-0.5 text-[12px] text-text3">{mealLabel(r.meal_type)}</div>
                       </div>
-                    ) : (
-                      <button onClick={(e) => { e.stopPropagation(); openRating(r) }} className="flex-shrink-0 px-2 py-1 rounded-full text-[10px] font-medium bg-primary-light text-primary active:scale-95 transition-all">评价</button>
-                    )}
-                  </div>
-                </SwipeRowBg>
-              ))
+                      <MoodBadge r={r} onRate={openRating} />
+                    </div>
+                  </SwipeRowBg>
+                ))}
+              </div>
             )}
             {dayRating?.mood && (
-              <div className="px-4 py-2.5 bg-bg border-t border-border flex items-center gap-2.5 text-[13px]">
-                <span className="text-xl">🍚</span>
-                <span className="flex-1 text-text2">
+              <div className="mx-4 mb-3 mt-1 flex items-center gap-3 rounded-2xl bg-inset px-3.5 py-2.5 text-[13px]">
+                <MessageSquareText size={16} className="shrink-0 text-text3" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-text2">
                   {selectedRecords.length > 1 ? "午餐+晚餐" : "一餐"} · 整体评价
                   {dayRating.remark && <span className="ml-1 text-text"> {dayRating.remark}</span>}
                 </span>
-                <span className="text-xl">{moodEmojiMap[dayRating.mood] || "😋"}</span>
+                <span className="text-xl leading-none">{moodEmojiMap[dayRating.mood] || "😋"}</span>
               </div>
             )}
-            {(() => {
-              const dayPhotos = dayRating?.photos ? parsePhotos(dayRating.photos) : []
-              const hasPhotos = dayPhotos.length > 0
-              if (!hasPhotos && !selectedDateKey) return null
-              return (
-                <div className="px-4 py-2.5 border-t border-border">
-                  <div className="text-[11px] text-text3 mb-1.5">{hasPhotos ? `📷 照片 (${dayPhotos.length})` : "📷 拍张照记录一下？"}</div>
-                  <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1">
-                    {dayPhotos.map((p, i) => (
-                       <div
-                         key={i}
-                         className="w-14 h-14 rounded-md overflow-hidden flex-shrink-0 bg-bg border border-border flex items-center justify-center cursor-pointer transition-all active:scale-95 relative"
-                         onClick={() => openViewer(dayPhotos, i)}
-                       >
-                          <img src={p} alt="" className="w-full h-full object-cover" />
-                          {isAdminLoggedIn && (
-                            <button
-                             onClick={(e) => { e.stopPropagation(); removeDayPhoto(i) }}
-                             className="absolute top-0 right-0 w-[16px] h-[16px] rounded-bl-md bg-black/50 text-white text-[9px] flex items-center justify-center active:bg-red"
-                           >✕</button>
-                         )}
-                       </div>
-                     ))}
-                    <div
-                      onClick={openMealRating}
-                      className="w-14 h-14 rounded-md flex-shrink-0 border-2 border-dashed border-border2 flex flex-col items-center justify-center cursor-pointer transition-all active:border-primary active:text-primary text-text3"
-                    >
-                      <span className="text-base leading-none">+</span>
-                      <span className="text-[9px]">添加</span>
-                    </div>
-                  </div>
+            {(dayPhotos.length > 0 || selectedDateKey) && (
+              <div className="border-t border-border/70 px-4 pb-4 pt-3">
+                <div className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-text3">
+                  <Camera size={14} aria-hidden="true" />
+                  {dayPhotos.length > 0 ? `照片 (${dayPhotos.length})` : "拍张照记录一下？"}
                 </div>
-              )
-            })()}
+                <div className="scrollbar-none flex gap-2 overflow-x-auto pb-0.5">
+                  {dayPhotos.map((p, i) => (
+                    <div key={i} className="pressable relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-inset" onClick={() => openViewer(dayPhotos, i)}>
+                      <img src={p} alt="" className="h-full w-full object-cover" />
+                      {isAdminLoggedIn && <RemovePhotoButton onClick={(e) => { e.stopPropagation(); removeDayPhoto(i) }} />}
+                    </div>
+                  ))}
+                  <AddPhotoTile onClick={openMealRating} size="h-16 w-16" enabled={isAdminLoggedIn} />
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 mb-5">
-          <StatCard value={stats?.total_records || 0} label="累计做饭" color="primary" />
-          <StatCard value={topDish?.dish_name || "-"} label="最常吃的菜" color="mint" small />
-          <StatCard value={stats?.lunch_count || 0} label="午餐次数" color="pink" />
-          <StatCard value={stats?.dinner_count || 0} label="晚餐次数" color="yellow" />
+        <div className="mb-7 grid grid-cols-2 gap-3">
+          <StatCard value={stats?.total_records || 0} label="累计做饭" />
+          <StatCard value={topDish?.dish_name || "-"} label="最常吃的菜" small />
+          <StatCard value={stats?.lunch_count || 0} label="午餐次数" />
+          <StatCard value={stats?.dinner_count || 0} label="晚餐次数" />
         </div>
 
-        <SectionHeader title="最近记录" />
-        <div className="flex flex-col gap-2.5">
-          {recentError && <RequestState error={recentError} onRetry={() => { void reloadRecent() }} compact />}
-          {recent.map((r) => (
-            <SwipeRowCard key={r.id} onDelete={() => deleteMut.mutate(r.id)}>
-              <div className="p-3.5 px-4 flex items-center gap-3.5 w-full text-left cursor-pointer transition-all active:bg-primary-light">
-                <span onClick={() => navigate(`/dishes/${r.dish_id}`)} className={`w-12 h-12 rounded-[10px] flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden ${r.meal_type === "lunch" ? "bg-primary-light" : "bg-mint-light"}`}>
-                  {r.dish_image_url ? <img src={r.dish_image_url} alt={r.dish_name} className="w-full h-full object-cover" /> : r.dish_emoji}
-                </span>
-                <div className="flex-1 min-w-0" onClick={() => navigate(`/dishes/${r.dish_id}`)}>
-                  <div className="text-sm font-semibold mb-px">{r.dish_name}</div>
-                  <div className="text-xs text-text2">{r.meal_date} · {r.meal_type === "breakfast" ? "早餐" : r.meal_type === "lunch" ? "午餐" : "晚餐"}</div>
-                </div>
-                {r.mood ? (
-                  <div onClick={(e) => { e.stopPropagation(); openRating(r) }} className="flex-shrink-0 flex items-center gap-1 cursor-pointer active:scale-95 transition-transform">
-                    <span className="text-lg">{moodEmojiMap[r.mood]}</span>
-                    {r.remark && <span className="text-[11px] text-text2 max-w-[60px] truncate">{r.remark}</span>}
+        <Section title="最近记录" className="mb-0">
+          <div className="flex flex-col gap-2.5">
+            {recentError && <RequestState error={recentError} onRetry={() => { void reloadRecent() }} compact />}
+            {recent.map((r) => (
+              <SwipeRowCard key={r.id} onDelete={() => deleteMut.mutate(r.id)}>
+                <div className="flex w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors active:bg-inset">
+                  <DishThumb r={r} size="md" onOpen={() => navigate(`/dishes/${r.dish_id}`)} />
+                  <div className="min-w-0 flex-1" onClick={() => navigate(`/dishes/${r.dish_id}`)}>
+                    <div className="truncate text-[15px] font-semibold text-text">{r.dish_name}</div>
+                    <div className="tabular mt-0.5 text-[12px] text-text3">{r.meal_date} · {mealLabel(r.meal_type)}</div>
                   </div>
-                ) : (
-                  <button onClick={(e) => { e.stopPropagation(); openRating(r) }} className="flex-shrink-0 px-2 py-1 rounded-full text-[10px] font-medium bg-primary-light text-primary active:scale-95 transition-all">评价</button>
-                )}
+                  <MoodBadge r={r} onRate={openRating} />
+                </div>
+              </SwipeRowCard>
+            ))}
+            {!recentError && recent.length === 0 && (
+              <div className="rounded-3xl bg-card shadow-card">
+                <EmptyState icon={CalendarDays} title="还没有记录" description="去首页推荐一道菜吧~" />
               </div>
-            </SwipeRowCard>
-          ))}
-          {!recentError && recent.length === 0 && (
-            <div className="text-center py-12">
-              <span className="text-[56px] block mb-4 animate-float">📅</span>
-              <div className="text-base font-semibold mb-1.5">还没有记录</div>
-              <div className="text-[13px] text-text2">去首页推荐一道菜吧~</div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </Section>
       </div>
 
       {ratingRecord && createPortal(
-        <div className="fixed inset-0 z-[400] bg-black/45 backdrop-blur-sm flex items-end justify-center" onClick={() => setRatingRecord(null)}>
-          <div className="bg-card w-full max-w-[640px] rounded-t-2xl animate-slide-in-up" onClick={(e) => e.stopPropagation()}>
-            <div className="w-9 h-1 rounded-full bg-border2 mx-auto mt-2" />
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-              <div className="text-base font-bold">{ratingRecord.dish_name} — 这道菜怎么样？</div>
-              <button onClick={() => setRatingRecord(null)} className="w-7 h-7 rounded-full flex items-center justify-center text-text3 hover:bg-bg text-sm">✕</button>
-            </div>
-            <div className="p-5">
-              <div className="flex justify-center gap-4 mb-5">
-                {moodOptions.map((m) => (
-                  <button
-                    key={m.key}
-                    onClick={() => setRatingMood(m.key)}
-                    className={`flex flex-col items-center gap-1.5 p-3 px-5 rounded-2xl border-2 transition-all active:scale-90 ${ratingMood === m.key ? "border-primary bg-primary-light" : "border-transparent bg-bg"}`}
-                  >
-                    <span className="text-3xl">{m.emoji}</span>
-                    <span className={`text-xs font-medium ${ratingMood === m.key ? "text-primary" : "text-text2"}`}>{m.label}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="mb-5">
-                <div className="text-xs text-text2 font-semibold mb-2">备注（可选）</div>
-                <textarea
-                  value={ratingRemark}
-                  onChange={(e) => setRatingRemark(e.target.value)}
-                  placeholder="这道菜怎么样..."
-                  rows={2}
-                  className="w-full p-3 rounded-[10px] border-[1.5px] border-border bg-bg text-sm resize-none focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all"
-                />
-              </div>
-              <div className="mb-5">
-                <div className="text-xs text-text2 font-semibold mb-2">📷 成品照（可选，限1张）</div>
-                {ratingPhoto ? (
-                  <div className="relative w-20 h-20 rounded-[10px] overflow-hidden border border-border">
-                    <img src={ratingPhoto} alt="" className="w-full h-full object-cover" />
-                    <button
-                      onClick={() => setRatingPhoto("")}
-                      className="absolute top-0.5 right-0.5 w-[18px] h-[18px] rounded-full bg-black/50 text-white text-[10px] flex items-center justify-center"
-                    >✕</button>
-                  </div>
-                ) : (
-                  <div
-                    onClick={handleRatingPhotoUpload}
-                    className={`w-20 h-20 rounded-[10px] border-2 border-dashed border-border2 flex flex-col items-center justify-center cursor-pointer transition-all active:border-primary active:text-primary ${isAdminLoggedIn ? "text-text3" : "text-text4 bg-bg/60"}`}
-                  >
-                    <span className="text-xl leading-none">+</span>
-                    <span className="text-[9px]">添加</span>
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={submitRating}
-                disabled={!ratingMood}
-                className="w-full py-3 rounded-full text-sm font-semibold bg-primary text-white transition-all active:scale-96 disabled:opacity-40 disabled:active:scale-100"
-              >保存评价</button>
-            </div>
+        <div className="fixed inset-0 z-[400] flex items-end justify-center bg-black/45 backdrop-blur-sm" onClick={() => setRatingRecord(null)}>
+          <div role="dialog" aria-modal="true" aria-label="评价菜品" className="w-full max-w-[640px] rounded-t-3xl bg-card px-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-pop animate-slide-in-up" onClick={(e) => e.stopPropagation()}>
+            <SheetHeader title={`${ratingRecord.dish_name} — 这道菜怎么样？`} onClose={() => setRatingRecord(null)} />
+            <MoodPicker options={moodOptions} value={ratingMood} onChange={setRatingMood} />
+            <Field label="备注（可选）" className="mb-5">
+              <textarea value={ratingRemark} onChange={(e) => setRatingRemark(e.target.value)} placeholder="这道菜怎么样..." rows={2} className={`${textareaClass} min-h-0 resize-none`} />
+            </Field>
+            <Field label="成品照（可选，限1张）" className="mb-6">
+              {ratingPhoto ? (
+                <div className="relative h-20 w-20 overflow-hidden rounded-2xl bg-inset">
+                  <img src={ratingPhoto} alt="" className="h-full w-full object-cover" />
+                  <RemovePhotoButton onClick={() => setRatingPhoto("")} />
+                </div>
+              ) : (
+                <AddPhotoTile onClick={handleRatingPhotoUpload} size="h-20 w-20" enabled={isAdminLoggedIn} />
+              )}
+            </Field>
+            <Button block size="lg" onClick={submitRating} disabled={!ratingMood}>保存评价</Button>
           </div>
         </div>,
         document.body
       )}
 
       {showMealRating && createPortal(
-        <div className="fixed inset-0 z-[400] bg-black/45 backdrop-blur-sm flex items-end justify-center" onClick={() => setShowMealRating(false)}>
-          <div className="bg-card w-full max-w-[640px] rounded-t-2xl animate-slide-in-up" onClick={(e) => e.stopPropagation()}>
-            <div className="w-9 h-1 rounded-full bg-border2 mx-auto mt-2" />
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-              <div className="text-base font-bold">🍲 这顿饭怎么样？</div>
-              <button onClick={() => setShowMealRating(false)} className="w-7 h-7 rounded-full flex items-center justify-center text-text3 hover:bg-bg text-sm">✕</button>
-            </div>
-            <div className="p-5">
-              <div className="text-center mb-3 text-[13px] text-text2">评价 {selectedDateKey} 的整体用餐感受</div>
-              <div className="flex justify-center gap-4 mb-5">
-                {mealMoodOptions.map((m) => (
-                  <button
-                    key={m.key}
-                    onClick={() => setMealRatingMood(m.key)}
-                    className={`flex flex-col items-center gap-1.5 p-3 px-5 rounded-2xl border-2 transition-all active:scale-90 ${mealRatingMood === m.key ? "border-primary bg-primary-light" : "border-transparent bg-bg"}`}
-                  >
-                    <span className="text-3xl">{m.emoji}</span>
-                    <span className={`text-xs font-medium ${mealRatingMood === m.key ? "text-primary" : "text-text2"}`}>{m.label}</span>
-                  </button>
+        <div className="fixed inset-0 z-[400] flex items-end justify-center bg-black/45 backdrop-blur-sm" onClick={() => setShowMealRating(false)}>
+          <div role="dialog" aria-modal="true" aria-label="评价这顿饭" className="w-full max-w-[640px] rounded-t-3xl bg-card px-5 pb-[calc(20px+env(safe-area-inset-bottom))] shadow-pop animate-slide-in-up" onClick={(e) => e.stopPropagation()}>
+            <SheetHeader title="这顿饭怎么样？" description={`评价 ${selectedDateKey} 的整体用餐感受`} onClose={() => setShowMealRating(false)} />
+            <MoodPicker options={mealMoodOptions} value={mealRatingMood} onChange={setMealRatingMood} />
+            <Field label="备注（可选）" className="mb-5">
+              <textarea value={mealRatingRemark} onChange={(e) => setMealRatingRemark(e.target.value)} placeholder="今天这顿饭的整体感受..." rows={2} className={`${textareaClass} min-h-0 resize-none`} />
+            </Field>
+            <Field label="上传照片（可选，最多9张）" className="mb-6">
+              <div className="flex flex-wrap gap-2">
+                <AddPhotoTile onClick={handlePhotoUpload} size="h-16 w-16" enabled={isAdminLoggedIn} />
+                {mealPhotos.map((p, i) => (
+                  <div key={i} className="relative h-16 w-16 overflow-hidden rounded-2xl bg-inset">
+                    <img src={p} alt="" className="h-full w-full object-cover" />
+                    <RemovePhotoButton onClick={(e) => { e.stopPropagation(); removeMealPhoto(i) }} />
+                  </div>
                 ))}
               </div>
-              <div className="mb-5">
-                <div className="text-xs text-text2 font-semibold mb-2">备注（可选）</div>
-                <textarea
-                  value={mealRatingRemark}
-                  onChange={(e) => setMealRatingRemark(e.target.value)}
-                  placeholder="今天这顿饭的整体感受..."
-                  rows={2}
-                  className="w-full p-3 rounded-[10px] border-[1.5px] border-border bg-bg text-sm resize-none focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none transition-all"
-                />
-              </div>
-              <div className="mb-5">
-                <div className="text-xs text-text2 font-semibold mb-2">📷 上传照片（可选，最多9张）</div>
-                <div className="flex gap-2 items-start">
-                  <div
-                    onClick={handlePhotoUpload}
-                    className={`w-16 h-16 rounded-[10px] border-2 border-dashed border-border2 flex flex-col items-center justify-center cursor-pointer transition-all active:border-primary active:text-primary flex-shrink-0 ${isAdminLoggedIn ? "text-text3" : "text-text4 bg-bg/60"}`}
-                  >
-                    <span className="text-xl leading-none">+</span>
-                    <span className="text-[9px]">添加</span>
-                  </div>
-                  <div className="flex gap-2 flex-wrap">
-                    {mealPhotos.map((p, i) => (
-                       <div key={i} className="w-16 h-16 rounded-[10px] overflow-hidden relative bg-bg flex items-center justify-center border border-border">
-                          <img src={p} alt="" className="w-full h-full object-cover" />
-                          <button
-                            onClick={(e) => { e.stopPropagation(); removeMealPhoto(i) }}
-                            className="absolute top-0.5 right-0.5 w-[18px] h-[18px] rounded-full bg-black/50 text-white text-[10px] flex items-center justify-center active:bg-red"
-                         >✕</button>
-                       </div>
-                     ))}
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={submitMealRating}
-                disabled={!mealRatingMood}
-                className="w-full py-3 rounded-full text-sm font-semibold bg-primary text-white transition-all active:scale-96 disabled:opacity-40 disabled:active:scale-100"
-              >保存评价</button>
-            </div>
+            </Field>
+            <Button block size="lg" onClick={submitMealRating} disabled={!mealRatingMood}>保存评价</Button>
           </div>
         </div>,
         document.body

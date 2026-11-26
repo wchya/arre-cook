@@ -6,9 +6,13 @@ import { agentConnApi, errorMessage } from "@/api"
 import PageHeader from "@/components/PageHeader"
 import AnimatedBottomSheet from "@/components/AnimatedBottomSheet"
 import { copyText } from "@/lib/clipboard"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import EmptyState from "@/components/ui/EmptyState"
+import { SheetHeader, Tag, inputClass } from "@/components/ui/misc"
 import type { AgentToken } from "@/types"
 import toast from "react-hot-toast"
-import { Check, Copy, KeyRound, Plug, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react"
+import { Check, CircleCheck, Copy, KeyRound, Plug, Plus, RefreshCw, ShieldCheck, Trash2 } from "lucide-react"
 
 const PRESETS = [
   { key: "readonly", title: "只读", desc: "读取口味画像、菜谱、记录，适合做分析报告" },
@@ -146,23 +150,23 @@ while True:
   return (
     <div className="animate-fadeUp pb-10">
       <PageHeader title="AI 连接" subtitle="把你的食谱数据安全地交给智能体" icon={Plug} onBack={() => navigate(-1)} />
-      <div className="mx-auto max-w-[640px] space-y-4 px-5 py-4">
-        <div className="rounded-[22px] bg-gradient-to-br from-purple-light via-card to-primary-light p-4">
-          <div className="mb-2 flex items-center gap-2 text-[15px] font-extrabold">
-            <ShieldCheck size={18} className="text-purple" /> 只属于你的数据通道
+      <div className="mx-auto max-w-[640px] space-y-4 px-4 pb-4 pt-2">
+        <div className="rounded-3xl bg-gradient-to-br from-primary-light to-card p-5 shadow-card">
+          <div className="mb-2.5 flex items-center gap-2 text-[16px] font-semibold text-text">
+            <ShieldCheck size={18} className="text-primary" aria-hidden="true" /> 只属于你的数据通道
           </div>
-          <ul className="space-y-1 text-[12px] leading-relaxed text-text2">
-            <li>• 每个令牌只能访问<b>你本人</b>的数据，并且只能做你勾选的事。</li>
-            <li>• 支持 MCP、DeepSeek 函数调用、OpenAPI 三种接入方式。</li>
-            <li>• 智能体的每次调用都会记在下方的「调用记录」里，可随时撤销。</li>
+          <ul className="list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-text2 marker:text-primary">
+            <li>每个令牌只能访问<b>你本人</b>的数据，并且只能做你勾选的事。</li>
+            <li>支持 MCP、DeepSeek 函数调用、OpenAPI 三种接入方式。</li>
+            <li>智能体的每次调用都会记在下方的「调用记录」里，可随时撤销。</li>
           </ul>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="text-[15px] font-extrabold">已连接的智能体</div>
-          <button onClick={() => setCreating(true)} className="flex h-9 items-center gap-1 rounded-full bg-primary px-4 text-[13px] font-bold text-white active:scale-95">
-            <Plus size={15} strokeWidth={2.6} /> 新建令牌
-          </button>
+        <div className="flex items-center justify-between px-1 pt-2">
+          <h2 className="text-[17px] font-bold tracking-tight text-text">已连接的智能体</h2>
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus size={15} strokeWidth={2.4} /> 新建令牌
+          </Button>
         </div>
 
         {summary && (
@@ -173,54 +177,52 @@ while True:
               ["累计调用", summary.calls, "次"],
               ["成功率", summary.calls ? `${Math.round(summary.success_calls * 100 / summary.calls)}%` : "暂无", ""],
             ].map(([label, value, suffix]) => (
-              <div key={String(label)} className="rounded-2xl border border-border bg-card px-3 py-3">
-                <div className="text-[11px] text-text3">{label}</div>
-                <div className="mt-1 text-[20px] font-extrabold">{value}<span className="ml-0.5 text-[11px] font-semibold text-text3">{suffix}</span></div>
+              <div key={String(label)} className="rounded-2xl bg-card px-3.5 py-3 shadow-card">
+                <div className="text-[12px] text-text3">{label}</div>
+                <div className="tabular mt-1 text-[20px] font-bold text-text">{value}<span className="ml-0.5 text-[11px] font-semibold text-text3">{suffix}</span></div>
               </div>
             ))}
           </div>
         )}
 
         {isLoading ? (
-          <div className="skeleton h-24 rounded-[22px]" />
+          <div className="skeleton h-24 rounded-3xl" />
         ) : active.length === 0 ? (
-          <div className="rounded-[22px] border border-dashed border-border2 bg-card px-4 py-8 text-center">
-            <KeyRound size={28} className="mx-auto mb-2 text-text4" />
-            <div className="text-[14px] font-bold text-text2">还没有连接任何智能体</div>
-            <div className="mt-1 text-[12px] text-text3">新建一个令牌，填进 Hermes、DeepSeek 或其他 MCP 客户端即可</div>
+          <div className="rounded-3xl bg-card shadow-card">
+            <EmptyState compact icon={KeyRound} title="还没有连接任何智能体" description="新建一个令牌，填进 Hermes、DeepSeek 或其他 MCP 客户端即可" />
           </div>
         ) : (
           <div className="space-y-2.5">
             {active.map((t) => (
-              <div key={t.id} className="rounded-[20px] border border-border bg-card p-3.5 shadow-[0_1px_3px_rgba(0,0,0,.03)]">
+              <div key={t.id} className="rounded-3xl bg-card p-4 shadow-card">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-purple-light text-[15px] font-black text-purple">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-[15px] font-bold text-primary">
                     {t.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-extrabold">{t.name}</span>
-                      <span className="rounded-md bg-bg px-1.5 py-px font-mono text-[10px] text-text3">{t.prefix}…</span>
+                      <span className="truncate text-[15px] font-semibold text-text">{t.name}</span>
+                      <span className="rounded-md bg-inset px-1.5 py-px font-mono text-[10px] text-text3">{t.prefix}…</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-text3">
+                    <div className="mt-0.5 text-[12px] text-text3">
                       最近使用 {fmtTime(t.last_used_at)} · {t.expires_at ? `${new Date(t.expires_at).toLocaleDateString()} 过期` : "永久有效"}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {t.scopes.map((s) => (
-                        <span key={s} className="rounded-full bg-bg px-2 py-0.5 text-[10px] font-semibold text-text2">{scopeLabels[s] || s}</span>
+                        <Tag key={s}>{scopeLabels[s] || s}</Tag>
                       ))}
                     </div>
                   </div>
                   <button
                     onClick={() => confirm(`撤销「${t.name}」？撤销后它将立即无法访问你的数据。`) && revokeMut.mutate(t.id)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-light text-red active:scale-90"
+                    className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-light text-red"
                     aria-label="撤销"
                   >
                     <Trash2 size={14} />
                   </button>
                   <button
                     onClick={() => confirm(`轮换「${t.name}」？旧令牌会立即失效。`) && rotateMut.mutate(t.id)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yellow-light text-yellow-dark active:scale-90"
+                    className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-inset text-text2 hover:text-text"
                     aria-label="轮换令牌"
                     title="轮换令牌"
                   >
@@ -232,40 +234,36 @@ while True:
           </div>
         )}
 
-        <section className="rounded-[22px] border border-border bg-card p-4">
-          <div className="mb-1 text-[15px] font-extrabold">接入方式</div>
-          <div className="mb-3 text-[11px] text-text3">把下面的配置里的令牌换成你新建的令牌</div>
-          <div className="mb-2 flex gap-1.5 overflow-x-auto scrollbar-none">
+        <section className="rounded-3xl bg-card p-5 shadow-card">
+          <h2 className="mb-1 text-[16px] font-semibold text-text">接入方式</h2>
+          <div className="mb-3.5 text-[12px] text-text3">把下面的配置里的令牌换成你新建的令牌</div>
+          <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 scrollbar-none">
             {(Object.keys(snippets) as SnippetKey[]).map((k) => (
-              <button
-                key={k}
-                onClick={() => setSnippet(k)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold ${snippet === k ? "bg-text text-bg" : "bg-bg text-text2"}`}
-              >
+              <Chip key={k} size="sm" selected={snippet === k} onClick={() => setSnippet(k)}>
                 {snippets[k].label}
-              </button>
+              </Chip>
             ))}
           </div>
-          <div className="mb-2 text-[11px] leading-relaxed text-text3">{snippets[snippet].note}</div>
+          <div className="mb-2.5 text-[12px] leading-relaxed text-text3">{snippets[snippet].note}</div>
           <div className="relative">
             <pre className="max-h-72 overflow-x-auto overflow-y-auto rounded-2xl bg-[#1d1d22] p-3.5 pr-11 text-[11px] leading-relaxed text-[#e8e8ee]"><code>{snippets[snippet].code}</code></pre>
-            <button onClick={() => copyText(snippets[snippet].code)} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white active:scale-90" aria-label="复制">
+            <button onClick={() => copyText(snippets[snippet].code)} className="pressable absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20" aria-label="复制">
               <Copy size={14} />
             </button>
           </div>
         </section>
 
-        <section className="rounded-[22px] border border-border bg-card p-4">
-          <div className="mb-3 text-[15px] font-extrabold">调用记录</div>
+        <section className="rounded-3xl bg-card p-5 shadow-card">
+          <h2 className="mb-2 text-[16px] font-semibold text-text">调用记录</h2>
           {!audit || audit.items.length === 0 ? (
             <div className="py-4 text-center text-[12px] text-text3">暂无智能体调用</div>
           ) : (
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-border/70">
               {audit.items.map((a) => (
-                <div key={a.id} className="flex items-center gap-2.5 py-2">
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${a.status === "ok" ? "bg-mint" : a.status === "denied" ? "bg-yellow" : "bg-red"}`} />
+                <div key={a.id} className="flex items-center gap-2.5 py-2.5">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${a.status === "ok" ? "bg-[#34C759]" : a.status === "denied" ? "bg-[#FF9F0A]" : "bg-red"}`} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-semibold">
+                    <div className="truncate text-[13px] font-medium text-text">
                       {a.actor} <span className="font-mono text-[12px] text-text2">· {a.tool}</span>
                     </div>
                     {a.error && <div className="truncate text-[11px] text-red">{a.error}</div>}
@@ -278,60 +276,62 @@ while True:
         </section>
 
         {inactive.length > 0 && (
-          <div className="text-center text-[11px] text-text4">另有 {inactive.length} 个已撤销或过期的令牌</div>
+          <div className="text-center text-[12px] text-text4">另有 {inactive.length} 个已撤销或过期的令牌</div>
         )}
       </div>
 
       {creating && (
-        <AnimatedBottomSheet onClose={() => setCreating(false)} className="app-scroll max-h-[88dvh] overflow-y-auto rounded-t-3xl p-5 pb-8">
+        <AnimatedBottomSheet onClose={() => setCreating(false)} className="app-scroll max-h-[88dvh] overflow-y-auto rounded-t-3xl px-5 pb-8">
           {({ close }) => (
             <>
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border2" />
-              <div className="mb-4 text-[18px] font-extrabold">新建智能体令牌</div>
-              <div className="mb-1.5 text-[12px] font-bold text-text2">给它起个名字</div>
+              <SheetHeader title="新建智能体令牌" onClose={close} />
+              <div className="mb-1.5 px-0.5 text-[13px] font-semibold text-text">给它起个名字</div>
               <input
                 value={name}
                 maxLength={32}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="例如 Hermes、DeepSeek"
-                className="mb-2 h-12 w-full rounded-2xl border-[1.5px] border-border bg-bg px-4 text-[15px] outline-none focus:border-primary"
+                aria-label="令牌名称"
+                className={`mb-2.5 ${inputClass}`}
               />
-              <div className="mb-4 flex flex-wrap gap-1.5">
+              <div className="mb-5 flex flex-wrap gap-1.5">
                 {NAME_SUGGESTIONS.map((n) => (
-                  <button key={n} onClick={() => setName(n)} className="rounded-full bg-bg px-2.5 py-1 text-[11px] font-semibold text-text2 active:scale-95">{n}</button>
+                  <Chip key={n} size="sm" selected={name === n} onClick={() => setName(n)}>{n}</Chip>
                 ))}
               </div>
-              <div className="mb-1.5 text-[12px] font-bold text-text2">允许它做什么</div>
-              <div className="mb-4 space-y-2">
+              <div className="mb-1.5 px-0.5 text-[13px] font-semibold text-text">允许它做什么</div>
+              <div role="radiogroup" aria-label="允许它做什么" className="mb-5 space-y-2">
                 {PRESETS.map((p) => (
                   <button
                     key={p.key}
+                    role="radio"
+                    aria-checked={preset === p.key}
                     onClick={() => setPreset(p.key)}
-                    className={`flex w-full items-start gap-3 rounded-2xl border-[1.5px] p-3 text-left transition-all ${preset === p.key ? "border-primary bg-primary-light" : "border-border bg-bg"}`}
+                    className={`pressable flex w-full items-start gap-3 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] ${preset === p.key ? "bg-primary-light shadow-[inset_0_0_0_1.5px_var(--color-primary)]" : "bg-inset"}`}
                   >
-                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${preset === p.key ? "border-primary bg-primary text-white" : "border-border2"}`}>
+                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${preset === p.key ? "border-primary-action bg-primary-action text-on-primary" : "border-border2"}`}>
                       {preset === p.key && <Check size={12} strokeWidth={3} />}
                     </span>
                     <span>
-                      <span className="block text-[14px] font-bold">{p.title}</span>
-                      <span className="block text-[11px] leading-relaxed text-text2">{p.desc}</span>
+                      <span className="block text-[14px] font-semibold text-text">{p.title}</span>
+                      <span className="mt-0.5 block text-[12px] leading-relaxed text-text2">{p.desc}</span>
                     </span>
                   </button>
                 ))}
               </div>
-              <div className="mb-1.5 text-[12px] font-bold text-text2">有效期</div>
-              <div className="mb-5 grid grid-cols-4 gap-2">
+              <div className="mb-1.5 px-0.5 text-[13px] font-semibold text-text">有效期</div>
+              <div className="mb-6 grid grid-cols-4 gap-2">
                 {EXPIRES.map((e) => (
-                  <button key={e.days} onClick={() => setExpires(e.days)} className={`h-10 rounded-2xl border-[1.5px] text-[12px] font-bold ${expires === e.days ? "border-mint bg-mint-light text-mint" : "border-border bg-bg text-text2"}`}>
+                  <button key={e.days} type="button" aria-pressed={expires === e.days} onClick={() => setExpires(e.days)} className={`pressable h-11 rounded-2xl text-[13px] font-medium transition-colors ${expires === e.days ? "bg-primary-action text-on-primary" : "bg-inset text-text2 hover:text-text"}`}>
                     {e.label}
                   </button>
                 ))}
               </div>
               <div className="flex gap-3">
-                <button onClick={close} className="h-12 flex-1 rounded-2xl border-[1.5px] border-border text-sm font-semibold">取消</button>
-                <button onClick={() => createMut.mutate()} disabled={!name.trim() || createMut.isPending} className="h-12 flex-[2] rounded-2xl bg-primary text-sm font-extrabold text-white disabled:opacity-50">
+                <Button variant="soft" size="lg" onClick={close} className="flex-1">取消</Button>
+                <Button size="lg" onClick={() => createMut.mutate()} disabled={!name.trim() || createMut.isPending} className="flex-[2]">
                   {createMut.isPending ? "创建中…" : "创建令牌"}
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -339,21 +339,20 @@ while True:
       )}
 
       {created && (
-        <AnimatedBottomSheet onClose={() => setCreated(null)} className="rounded-t-3xl p-5 pb-8">
+        <AnimatedBottomSheet onClose={() => setCreated(null)} className="rounded-t-3xl px-5 pb-8">
           {({ close }) => (
             <>
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border2" />
-              <div className="mb-1 text-[18px] font-extrabold">令牌已创建 🎉</div>
-              <div className="mb-3 text-[12px] leading-relaxed text-red">这是唯一一次显示完整令牌，请立即复制保存。遗失后只能撤销重建。</div>
-              <button onClick={() => copyText(created.token, "令牌已复制")} className="mb-4 flex w-full items-center gap-2 rounded-2xl bg-bg p-3.5 text-left active:scale-[.99]">
+              <SheetHeader title={<span className="inline-flex items-center gap-2"><CircleCheck size={20} className="text-primary" aria-hidden="true" />令牌已创建</span>} />
+              <div className="mb-3 rounded-2xl bg-red-light px-3.5 py-2.5 text-[12px] leading-relaxed text-red">这是唯一一次显示完整令牌，请立即复制保存。遗失后只能撤销重建。</div>
+              <button onClick={() => copyText(created.token, "令牌已复制")} aria-label="复制令牌" className="pressable mb-4 flex w-full items-center gap-2 rounded-2xl bg-inset p-3.5 text-left">
                 <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-text">{created.token}</code>
                 <Copy size={16} className="shrink-0 text-primary" />
               </button>
-              <div className="mb-4 text-[12px] leading-relaxed text-text2">
+              <div className="mb-5 text-[13px] leading-relaxed text-text2">
                 MCP 地址：<code className="break-all font-mono text-[11px]">{mcpURL}</code>
                 <br />下方「接入方式」里的示例已自动填好这个令牌，可以直接复制。
               </div>
-              <button onClick={() => { close(); setSnippet("mcp") }} className="h-12 w-full rounded-2xl bg-primary text-sm font-extrabold text-white">我已保存</button>
+              <Button size="lg" block onClick={() => { close(); setSnippet("mcp") }}>我已保存</Button>
             </>
           )}
         </AnimatedBottomSheet>

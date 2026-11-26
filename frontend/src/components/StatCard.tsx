@@ -1,35 +1,20 @@
-import { cardShadow } from "@/components/Card"
-
 type StatColor = "primary" | "mint" | "pink" | "yellow"
-
-const barClass: Record<StatColor, string> = {
-  primary: "after:bg-primary",
-  mint: "after:bg-mint",
-  pink: "after:bg-pink",
-  yellow: "after:bg-yellow",
-}
-
-const valueClass: Record<StatColor, string> = {
-  primary: "text-primary",
-  mint: "text-mint",
-  pink: "text-pink",
-  yellow: "text-yellow",
-}
 
 interface StatCardProps {
   value: string | number
   label: string
-  color: StatColor
+  /** 历史参数，现统一跟随主题色 */
+  color?: StatColor
   /** 数值偏长（如菜名）时用更小字号 */
   small?: boolean
 }
 
-// 记录页顶部统计卡：顶部彩条 + 数值 + 标签
-export default function StatCard({ value, label, color, small }: StatCardProps) {
+// 统计卡：大号数值 + 说明
+export default function StatCard({ value, label, small }: StatCardProps) {
   return (
-    <div className={`bg-card rounded-2xl p-4 ${cardShadow} text-center relative overflow-hidden border border-border after:content-[''] after:absolute after:top-0 after:left-0 after:right-0 after:h-[3px] ${barClass[color]}`}>
-      <div className={`${small ? "text-base" : "text-2xl"} font-extrabold mb-0.5 truncate ${valueClass[color]}`}>{value}</div>
-      <div className="text-xs text-text2">{label}</div>
+    <div className="min-w-0 rounded-3xl bg-card px-4 py-4 shadow-card">
+      <div className={`tabular truncate font-bold tracking-tight text-text ${small ? "text-[16px] leading-7" : "text-[26px] leading-8"}`}>{value}</div>
+      <div className="mt-1 text-[12px] font-medium text-text3">{label}</div>
     </div>
   )
 }

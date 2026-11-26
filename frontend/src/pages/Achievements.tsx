@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query"
 import { achievementsApi } from "@/api"
 import PageHeader from "@/components/PageHeader"
 import type { Achievement } from "@/types"
+import EmptyState from "@/components/ui/EmptyState"
+import { Tag } from "@/components/ui/misc"
+import { Trophy } from "lucide-react"
 
 function formatUnlockedAt(value?: string | null) {
   if (!value) return ""
@@ -40,41 +43,40 @@ export default function Achievements() {
         onBack={() => navigate(-1)}
       />
 
-      <div className="px-5 py-4 max-w-[640px] mx-auto">
-        <div className="bg-card rounded-2xl border border-border p-4 mb-4 shadow-[0_1px_3px_rgba(0,0,0,.04),0_4px_12px_rgba(0,0,0,.04)]">
-          <div className="flex items-end justify-between mb-2.5">
+      <div className="mx-auto max-w-[640px] px-4 pb-8 pt-2">
+        <div className="mb-6 rounded-3xl bg-card p-5 shadow-card">
+          <div className="mb-4 flex items-end justify-between">
             <div>
-              <div className="text-[13px] text-text2 mb-0.5">成就进度</div>
-              <div className="text-2xl font-extrabold tracking-tight">{progress}%</div>
+              <div className="mb-1 text-[13px] font-medium text-text3">成就进度</div>
+              <div className="tabular text-[30px] font-bold leading-none tracking-tight text-text">{progress}%</div>
             </div>
-            <div className="text-right text-xs text-text2 leading-relaxed">
-              <div>自动 {autoCount}</div>
-              <div>手动 {manualCount}</div>
+            <div className="flex gap-1.5">
+              <Tag tone="neutral" className="tabular">自动 {autoCount}</Tag>
+              <Tag tone="neutral" className="tabular">手动 {manualCount}</Tag>
             </div>
           </div>
-          <div className="h-2 rounded-full bg-bg overflow-hidden">
-            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-inset" role="progressbar" aria-label="成就进度" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-primary-action transition-all duration-500" style={{ width: `${progress}%` }} />
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2.5">
           {sortedAchievements.map((a: Achievement) => (
             <div
               key={a.id}
-              className={`bg-card rounded-2xl p-3.5 pt-4 text-center shadow-[0_1px_3px_rgba(0,0,0,.04),0_4px_12px_rgba(0,0,0,.04)] border transition-all relative overflow-hidden ${a.is_unlocked ? "border-primary/20" : "border-border opacity-45 grayscale-[.9]"}`}
+              className={`relative flex flex-col items-center overflow-hidden rounded-3xl bg-card px-2.5 pb-3.5 pt-4 text-center shadow-card transition-all ${a.is_unlocked ? "" : "opacity-50 grayscale-[.9]"}`}
             >
-              {a.is_unlocked && <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary" />}
-              <span className="text-[32px] block mb-1.5">{a.icon}</span>
-              <div className="text-xs font-semibold mb-0.5">{a.name}</div>
-              <div className="text-[10px] text-text2 leading-snug min-h-[28px]">{a.description}</div>
-              <div className={`mt-2 inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[9px] font-semibold ${a.is_unlocked ? "bg-primary-light text-primary" : "bg-bg text-text3"}`}>
+              <span className={`mb-2 flex h-14 w-14 items-center justify-center rounded-full text-[30px] ${a.is_unlocked ? "bg-primary-light" : "bg-inset"}`}>{a.icon}</span>
+              <div className="mb-0.5 text-[13px] font-semibold text-text">{a.name}</div>
+              <div className="min-h-[30px] text-[11px] leading-snug text-text3">{a.description}</div>
+              <Tag tone={a.is_unlocked ? "primary" : "neutral"} className="mt-2 text-[10px]">
                 {a.is_unlocked ? `已解锁 ${formatUnlockedAt(a.unlocked_at)}` : a.condition === "auto" ? "自动检测" : "手动成就"}
-              </div>
+              </Tag>
             </div>
           ))}
         </div>
         {achievements.length === 0 && (
-          <div className="py-16 text-center text-sm text-text3">还没有成就</div>
+          <EmptyState icon={Trophy} title="还没有成就" />
         )}
       </div>
     </div>

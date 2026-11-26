@@ -4,6 +4,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { achievementsApi } from "@/api"
 import type { Achievement } from "@/types"
 import toast from "react-hot-toast"
+import { Pencil, Plus, Trash2, X } from "lucide-react"
+import Button from "@/components/ui/Button"
+import { Field, Tag, inputClass } from "@/components/ui/misc"
 
 const emojiOptions = ["🍳", "🥢", "🔥", "💯", "🥘", "🍲", "⚡", "👨‍🍳", "🌶️", "🗺️", "🌙", "🥗", "🏠", "👅", "🍽️", "🌸", "🌅", "📸", "❤", "🛒", "🎯", "🎁", "📅", "📚", "📝", "⭐", "🏆", "💎", "🌟", "🧺"]
 
@@ -71,117 +74,89 @@ export default function AdminAchievements() {
 
   if (loadError) return <div><RequestState error={loadError} onRetry={() => { void retryLoad() }} /></div>
 
-  if (isLoading) return <div className="p-8 text-center text-text2">加载中...</div>
+  if (isLoading) return <div className="p-8 text-center text-[14px] text-text3">加载中...</div>
 
   return (
-    <div className="px-5 py-4 max-w-[640px] mx-auto pb-20">
-      <div className="flex items-center justify-between mb-3.5">
-        <div className="text-lg font-bold">成就管理</div>
-        <div className="text-xs text-text3 ml-auto mr-2">{achievements.filter((a: Achievement) => a.is_unlocked).length}/{achievements.length} 已解锁</div>
-        <button
-          onClick={() => { resetForm(); setShowForm(!showForm) }}
-          className="inline-flex items-center justify-center gap-1.5 py-1.5 px-4 rounded-full text-xs font-semibold bg-primary text-white transition-all active:scale-96"
-        >
-          {showForm ? "取消" : "+ 添加成就"}
-        </button>
+    <div className="mx-auto max-w-[1080px] px-4 py-5 pb-20">
+      <div className="mb-4 flex items-center gap-3 px-1">
+        <h1 className="text-[26px] font-bold tracking-tight text-text">成就管理</h1>
+        <div className="tabular ml-auto text-[12px] text-text3">{achievements.filter((a: Achievement) => a.is_unlocked).length}/{achievements.length} 已解锁</div>
+        <Button size="sm" variant={showForm ? "secondary" : "primary"} onClick={() => { resetForm(); setShowForm(!showForm) }}>
+          {showForm ? <><X size={15} aria-hidden="true" />取消</> : <><Plus size={15} aria-hidden="true" />添加成就</>}
+        </Button>
       </div>
 
       {showForm && (
-        <div className="bg-card rounded-2xl p-4 shadow-sm border border-border mb-4">
-          <div className="mb-3">
-            <label className="block text-[13px] font-semibold mb-1 text-text2">图标</label>
+        <div className="mb-5 space-y-4 rounded-3xl bg-card p-5 shadow-card">
+          <Field label="图标">
             <div className="flex flex-wrap gap-2">
               {emojiOptions.map((e) => (
                 <button
+                  type="button"
                   key={e}
+                  aria-pressed={form.icon === e}
                   onClick={() => setForm((f) => ({ ...f, icon: e }))}
-                  className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all ${form.icon === e ? "bg-primary-light border-2 border-primary" : "bg-bg border border-border"}`}
+                  className={`pressable flex h-11 w-11 items-center justify-center rounded-2xl text-xl transition-colors ${form.icon === e ? "bg-primary-light shadow-[inset_0_0_0_2px_var(--color-primary)]" : "bg-inset"}`}
                 >
                   {e}
                 </button>
               ))}
             </div>
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="编码 *" htmlFor="ach-code">
+              <input id="ach-code" value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} className={inputClass} placeholder="如 first_pick" />
+            </Field>
+            <Field label="名称 *" htmlFor="ach-name">
+              <input id="ach-name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className={inputClass} placeholder="如 初入厨房" />
+            </Field>
           </div>
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <label className="block text-[13px] font-semibold mb-1 text-text2">编码 *</label>
-              <input
-                value={form.code}
-                onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-                className="w-full py-2.5 px-3.5 rounded-[10px] border-[1.5px] border-border bg-bg text-sm outline-none transition-all focus:border-primary"
-                placeholder="如 first_pick"
-              />
-            </div>
-            <div>
-              <label className="block text-[13px] font-semibold mb-1 text-text2">名称 *</label>
-              <input
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                className="w-full py-2.5 px-3.5 rounded-[10px] border-[1.5px] border-border bg-bg text-sm outline-none transition-all focus:border-primary"
-                placeholder="如 初入厨房"
-              />
-            </div>
-          </div>
-          <div className="mb-3">
-            <label className="block text-[13px] font-semibold mb-1 text-text2">描述 *</label>
-            <input
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              className="w-full py-2.5 px-3.5 rounded-[10px] border-[1.5px] border-border bg-bg text-sm outline-none transition-all focus:border-primary"
-              placeholder="如 第一次点菜"
-            />
-          </div>
-          <div className="mb-4">
-            <label className="block text-[13px] font-semibold mb-1 text-text2">条件类型</label>
-            <select
-              value={form.condition}
-              onChange={(e) => setForm((f) => ({ ...f, condition: e.target.value }))}
-              className="w-full py-2.5 px-3.5 rounded-[10px] border-[1.5px] border-border bg-bg text-sm outline-none transition-all focus:border-primary"
-            >
+          <Field label="描述 *" htmlFor="ach-desc">
+            <input id="ach-desc" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className={inputClass} placeholder="如 第一次点菜" />
+          </Field>
+          <Field label="条件类型" htmlFor="ach-cond">
+            <select id="ach-cond" value={form.condition} onChange={(e) => setForm((f) => ({ ...f, condition: e.target.value }))} className={inputClass}>
               <option value="manual">手动激活</option>
               <option value="auto">自动检测</option>
             </select>
-          </div>
-          <button onClick={handleSubmit} className="w-full py-2.5 rounded-full text-sm font-semibold bg-primary text-white transition-all active:scale-96">
+          </Field>
+          <Button block onClick={handleSubmit}>
             {editId ? "更新成就" : "创建成就"}
-          </button>
+          </Button>
         </div>
       )}
 
-      <div className="bg-card rounded-2xl overflow-hidden shadow-sm border border-border">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {achievements.map((a: Achievement) => (
-          <div key={a.id} className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0">
-            <div className="w-10 h-10 rounded-[10px] bg-primary-light flex items-center justify-center text-xl flex-shrink-0">
+          <div key={a.id} className="flex min-w-0 items-center gap-3.5 rounded-3xl bg-card p-4 shadow-card">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-2xl">
               {a.icon}
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold">{a.name}</div>
-              <div className="text-[11px] text-text2">{a.description} · {a.code}</div>
-              <div className="flex gap-1.5 mt-1">
-                <span className={`px-1.5 py-px rounded-full text-[10px] ${a.condition === "auto" ? "bg-mint-light text-mint" : "bg-bg text-text3"}`}>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[15px] font-semibold text-text">{a.name}</div>
+              <div className="truncate text-[12px] text-text3">{a.description} · {a.code}</div>
+              <div className="mt-1.5 flex gap-1.5">
+                <Tag tone={a.condition === "auto" ? "primary" : "neutral"}>
                   {a.condition === "auto" ? "自动检测" : "手动"}
-                </span>
-                {a.is_unlocked && <span className="px-1.5 py-px rounded-full text-[10px] bg-primary-light text-primary">已解锁</span>}
+                </Tag>
+                {a.is_unlocked && <Tag tone="solid">已解锁</Tag>}
               </div>
             </div>
-            <div className="flex gap-1.5 flex-shrink-0">
+            <div className="flex shrink-0 gap-1.5">
+              <Button size="icon-sm" variant="soft" aria-label={`编辑「${a.name}」`} onClick={() => startEdit(a)}><Pencil size={15} aria-hidden="true" /></Button>
               <button
-                onClick={() => startEdit(a)}
-                className="w-8 h-8 rounded-[10px] flex items-center justify-center text-sm bg-bg transition-all active:bg-primary-light"
-              >
-                ✎
-              </button>
-              <button
+                type="button"
+                aria-label={`删除「${a.name}」`}
                 onClick={() => { if (confirm(`确定删除「${a.name}」吗？`)) deleteMut.mutate(a.id) }}
-                className="w-8 h-8 rounded-[10px] flex items-center justify-center text-sm bg-bg transition-all active:bg-red-light active:text-red-500"
+                className="pressable flex h-9 w-9 items-center justify-center rounded-full bg-inset text-text3 transition-colors hover:bg-red-light hover:text-red"
               >
-                🗑
+                <Trash2 size={15} aria-hidden="true" />
               </button>
             </div>
           </div>
         ))}
         {achievements.length === 0 && (
-          <div className="py-12 text-center text-sm text-text3">还没有成就，去添加第一个吧</div>
+          <div className="rounded-3xl bg-card py-12 text-center text-[13px] text-text3 shadow-card md:col-span-2">还没有成就，去添加第一个吧</div>
         )}
       </div>
     </div>

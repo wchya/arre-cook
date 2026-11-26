@@ -12,7 +12,12 @@ import PageHeader, { HeaderIconButton } from "@/components/PageHeader"
 import { useAuthStore } from "@/store/useAuthStore"
 import toast from "react-hot-toast"
 import RequestState from "@/components/RequestState"
-import { Settings, UtensilsCrossed, Minus, Plus, ChefHat, X, Trash2 } from "lucide-react"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import Segmented from "@/components/ui/Segmented"
+import EmptyState from "@/components/ui/EmptyState"
+import { Tag, inputClass } from "@/components/ui/misc"
+import { Settings, UtensilsCrossed, Plus, ChefHat, X, Trash2, Search, Heart, Sun, MoonStar, Check, ClipboardList, type LucideIcon } from "lucide-react"
 
 const DEFAULT_CATEGORIES = ["川菜", "湘菜", "贵州菜", "云南菜", "粤菜"]
 const DEFAULT_TASTES = ["辣", "麻辣", "香辣", "酸辣", "鲜辣", "酸", "甜", "鲜", "清淡", "咸鲜", "蒜香", "酱香"]
@@ -23,7 +28,6 @@ function parseList(raw: unknown, fallback: string[]): string[] {
 }
 
 function diffLabel(d: string) { return d === "easy" ? "简单" : d === "medium" ? "中等" : "困难" }
-function diffColor(d: string) { return d === "easy" ? "text-mint" : d === "medium" ? "text-yellow" : "text-primary" }
 function dateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`
 }
@@ -285,6 +289,7 @@ function DishCatalogue({ scope }: { scope: string }) {
 
   const showGrouped = activeCategory === "全部" && activeTaste === "全部" && !search
 
+
   return (
     <div className="animate-fadeUp flex flex-col h-full">
       <PageHeader
@@ -292,167 +297,137 @@ function DishCatalogue({ scope }: { scope: string }) {
         subtitle={scope === "mine" ? "你创建的菜谱，包含家庭里的做法" : "选菜加餐，一键搞定"}
         icon={UtensilsCrossed}
         actions={
-           <HeaderIconButton onClick={() => navigate(isAdmin ? "/admin/dashboard" : "/me/preferences")} aria-label={isAdmin ? "管理设置" : "饮食偏好"}>
+          <HeaderIconButton onClick={() => navigate(isAdmin ? "/admin/dashboard" : "/me/preferences")} aria-label={isAdmin ? "管理设置" : "饮食偏好"}>
             <Settings size={18} strokeWidth={2.3} />
           </HeaderIconButton>
         }
       />
 
-      <div className="relative flex-1 min-h-0 overflow-hidden">
-        <div className="absolute inset-0 flex">
-          <div className="w-[76px] flex-shrink-0 bg-card border-r border-border overflow-y-hidden scrollbar-none">
-            {sidebarCats.map((cat) => {
-              const count = cat === "全部" ? enabledTotal : (categoryCountMap.get(cat) ?? 0)
-              return (
-                <button
-                  key={cat}
-                  onClick={() => scrollToCategory(cat)}
-                  className={`w-full py-3 px-1.5 text-[12px] font-medium text-center transition-all relative whitespace-pre-line leading-tight ${
-                    (activeCategory === cat || (cat !== "全部" && highlightCat === cat && activeCategory === "全部"))
-                      ? "bg-bg text-primary font-bold before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:bg-primary before:rounded-r-full"
-                      : "text-text2 bg-card"
-                  }`}
-                >
-                  {cat}<span className="block text-[10px] text-text3 font-normal">{count}道</span>
-                </button>
-              )
-            })}
-          </div>
+      <div className="mx-auto w-full max-w-[640px] flex-shrink-0 space-y-3 px-4 pb-3 pt-1">
+        <Segmented label="菜谱范围" size="sm" value={scope} onChange={changeScope}
+          options={RECIPE_SCOPES.map((item) => ({ value: item.value, label: item.label }))} />
+        <div className="relative">
+          <Search size={17} strokeWidth={2.2} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text3" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="搜索菜品、配料"
+            placeholder="搜索菜品、配料..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setActiveCategory("全部"); setActiveTaste("全部") }}
+            className={`${inputClass} h-11 !pl-11`}
+          />
+        </div>
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 scrollbar-none" role="group" aria-label="菜系分类">
+          {sidebarCats.map((cat) => {
+            const count = cat === "全部" ? enabledTotal : (categoryCountMap.get(cat) ?? 0)
+            const selected = activeCategory === cat
+            const scrollingIn = cat !== "全部" && activeCategory === "全部" && showGrouped && highlightCat === cat
+            return (
+              <Chip key={cat} selected={selected} onClick={() => scrollToCategory(cat)} className={scrollingIn ? "bg-primary-light text-primary" : undefined}>
+                {cat}<span className={`tabular text-[11px] ${selected ? "opacity-80" : scrollingIn ? "text-primary/75" : "text-text3"}`}>{count}</span>
+              </Chip>
+            )
+          })}
+        </div>
+        <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 scrollbar-none" role="group" aria-label="口味">
+          {tastes.map((t) => (
+            <Chip key={t} size="sm" selected={activeTaste === t} onClick={() => setActiveTaste(t)}>{t}</Chip>
+          ))}
+        </div>
+      </div>
 
-          <div className="flex-1 min-w-0 flex flex-col">
-            <div className="px-3 pt-3">
-              <label htmlFor="recipe-scope" className="sr-only">菜谱范围</label>
-              <select id="recipe-scope" value={scope} onChange={(event) => changeScope(event.target.value)} className="min-h-11 w-full rounded-xl border border-border bg-card px-3 text-sm text-text">
-                {RECIPE_SCOPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
+      <div ref={listRef} className="app-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain scrollbar-none">
+        <div className="mx-auto w-full max-w-[640px] px-4 pb-4">
+          {isLoading ? (
+            <div className="space-y-2.5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex gap-3 rounded-3xl bg-card p-3 shadow-card">
+                  <div className="skeleton h-[72px] w-[72px] flex-shrink-0 rounded-2xl" />
+                  <div className="flex-1 space-y-2 py-2">
+                    <div className="skeleton h-3.5 w-3/4 rounded" />
+                    <div className="skeleton h-2.5 w-1/2 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="px-3 pt-3 pb-2">
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text3 text-sm">🔍</span>
-                <input
-                  type="text"
-                  placeholder="搜索菜品、配料..."
-                  value={search}
-                  onChange={(e) => { setSearch(e.target.value); setActiveCategory("全部"); setActiveTaste("全部") }}
-                  className="w-full py-2 pl-9 pr-3 rounded-full bg-bg border border-border text-[13px] transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(232,115,74,.12)] outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="px-3 pb-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-                {tastes.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setActiveTaste(t)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all active:scale-95 ${
-                      activeTaste === t
-                        ? "bg-pink text-white"
-                        : "bg-card border border-border text-text2"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div ref={listRef} className="app-scroll flex-1 overflow-y-auto px-3 scrollbar-none overscroll-y-contain">
-              {isLoading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="flex gap-3 p-2 rounded-xl">
-                      <div className="skeleton w-[72px] h-[72px] rounded-xl flex-shrink-0" />
-                      <div className="flex-1 space-y-2 py-1">
-                        <div className="skeleton h-3.5 w-3/4 rounded" />
-                        <div className="skeleton h-2.5 w-1/2 rounded" />
-                      </div>
-                    </div>
+          ) : listError && allDishes.length === 0 ? <RequestState error={listError} onRetry={() => { void refetch() }} compact /> : allDishes.length === 0 ? (
+            <EmptyState
+              icon={UtensilsCrossed}
+              title={scope === "mine" && !search && activeCategory === "全部" && activeTaste === "全部" ? "还没有创建菜谱" : "当前范围没有找到菜品"}
+              description={scope === "mine" ? "这里显示你创建的个人菜谱和仍可访问的家庭菜谱，也可以切换到全部查看公共菜谱。" : "可以清除筛选，重新查看全部菜谱。"}
+              action={
+                <div className="flex flex-col items-center gap-2">
+                  {scope === "mine" && <Button onClick={() => navigate("/dishes/new")}><Plus size={16} />创建第一道私房菜</Button>}
+                  <Button variant="secondary" onClick={() => changeScope("")}>查看全部菜谱</Button>
+                  {scope === "mine" && <Button variant="ghost" onClick={() => changeScope("family")}>查看家庭菜谱</Button>}
+                </div>
+              }
+            />
+          ) : showGrouped ? (
+            Array.from(groupedByCategory.entries()).map(([cat, dishes]) => (
+              <section key={cat} ref={categoryRefCallback(cat)} data-category={cat} className="mb-3">
+                <div className="glass sticky top-0 z-10 -mx-4 flex items-baseline gap-2 px-5 py-2">
+                  <h2 className="text-[15px] font-bold text-text">{cat}</h2>
+                  <span className="tabular text-[12px] text-text3">{categoryCountMap.get(cat) ?? dishes.length} 道</span>
+                </div>
+                <div className="space-y-2.5">
+                  {dishes.map((d) => (
+                    <DishRow
+                      key={d.id}
+                      dish={d}
+                      isFav={favIds.has(d.id)}
+                      isLunch={todayLunchIds.has(d.id)}
+                      isDinner={todayDinnerIds.has(d.id)}
+                      onToggleFav={() => favMut.mutate({ id: d.id, active: favIds.has(d.id) })}
+                      onToggleMeal={(mt) => toggleMeal(d, mt)}
+                      onClick={() => navigate(`/dishes/${d.id}`)}
+                    />
                   ))}
                 </div>
-              ) : listError && allDishes.length === 0 ? <RequestState error={listError} onRetry={() => { void refetch() }} compact /> : allDishes.length === 0 ? (
-                <div className="text-center py-16">
-                  <span className="text-[56px] block mb-4 animate-float">🍽</span>
-                  <div className="text-base font-semibold mb-1.5">{scope === "mine" && !search && activeCategory === "全部" && activeTaste === "全部" ? "还没有创建菜谱" : "当前范围没有找到菜品"}</div>
-                  <div className="text-[13px] text-text2">{scope === "mine" ? "这里显示你创建的个人菜谱和仍可访问的家庭菜谱，也可以切换到全部查看公共菜谱。" : "可以清除筛选，重新查看全部菜谱。"}</div>
-                  <div className="mt-4 flex flex-col items-center gap-2">
-                    <button type="button" className="btn-secondary" onClick={() => changeScope("")}>查看全部菜谱</button>
-                    {scope === "mine" && <>
-                      <button type="button" className="btn-secondary" onClick={() => changeScope("family")}>查看家庭菜谱</button>
-                      <button type="button" className="btn-secondary" onClick={() => navigate("/dishes/new")}>创建第一道私房菜</button>
-                    </>}
-                  </div>
-                </div>
-              ) : showGrouped ? (
-                Array.from(groupedByCategory.entries()).map(([cat, dishes]) => (
-                  <div key={cat} ref={categoryRefCallback(cat)} data-category={cat}>
-                    <div className="sticky top-0 z-10 glass py-2 px-1 text-[13px] font-bold text-text2 flex items-center gap-2">
-                       <span className="w-1 h-4 bg-primary rounded-full" />
-                       {cat}
-                       <span className="text-[11px] text-text3 font-normal">{categoryCountMap.get(cat) ?? dishes.length}道</span>
-                    </div>
-                    {dishes.map((d) => (
-                      <DishRow
-                        key={d.id}
-                        dish={d}
-                        isFav={favIds.has(d.id)}
-                        isLunch={todayLunchIds.has(d.id)}
-                        isDinner={todayDinnerIds.has(d.id)}
-                        onToggleFav={() => favMut.mutate({ id: d.id, active: favIds.has(d.id) })}
-                        onToggleMeal={(mt) => toggleMeal(d, mt)}
-                        onClick={() => navigate(`/dishes/${d.id}`)}
-                      />
-                    ))}
-                  </div>
-                ))
-              ) : (
-                allDishes.map((d) => (
-                  <DishRow
-                    key={d.id}
-                    dish={d}
-                    isFav={favIds.has(d.id)}
-                    isLunch={todayLunchIds.has(d.id)}
-                    isDinner={todayDinnerIds.has(d.id)}
-                    onToggleFav={() => favMut.mutate({ id: d.id, active: favIds.has(d.id) })}
-                    onToggleMeal={(mt) => toggleMeal(d, mt)}
-                    onClick={() => navigate(`/dishes/${d.id}`)}
-                  />
-                ))
-              )}
-
-              {hasMore && (
-                <div ref={loadMoreRef} className="py-4 text-center text-[12px] text-text3">
-                  {isFetchNextPageError ? <button type="button" className="btn-secondary" onClick={loadMore}>加载失败，点击重试</button> : isFetchingNextPage ? "正在加载更多…" : "下滑加载更多"}
-                </div>
-              )}
-              {!hasMore && allDishes.length > 0 && (
-                <div className="py-3 text-center text-[11px] text-text3">共 {allDishes.length} 道菜</div>
-              )}
+              </section>
+            ))
+          ) : (
+            <div className="space-y-2.5">
+              {allDishes.map((d) => (
+                <DishRow
+                  key={d.id}
+                  dish={d}
+                  isFav={favIds.has(d.id)}
+                  isLunch={todayLunchIds.has(d.id)}
+                  isDinner={todayDinnerIds.has(d.id)}
+                  onToggleFav={() => favMut.mutate({ id: d.id, active: favIds.has(d.id) })}
+                  onToggleMeal={(mt) => toggleMeal(d, mt)}
+                  onClick={() => navigate(`/dishes/${d.id}`)}
+                />
+              ))}
             </div>
-          </div>
+          )}
+
+          {hasMore && (
+            <div ref={loadMoreRef} className="py-5 text-center text-[12px] text-text3">
+              {isFetchNextPageError ? <Button variant="secondary" size="sm" onClick={loadMore}>加载失败，点击重试</Button> : isFetchingNextPage ? "正在加载更多…" : "下滑加载更多"}
+            </div>
+          )}
+          {!hasMore && allDishes.length > 0 && (
+            <div className="tabular py-4 text-center text-[12px] text-text4">共 {allDishes.length} 道菜</div>
+          )}
         </div>
       </div>
 
       {totalPicked > 0 && (
-        <div className="flex-shrink-0 glass-strong border-t border-glass-border px-4 py-2.5 flex items-center gap-3 z-20">
-          <div className="flex items-center gap-2">
+        <div className="z-20 flex-shrink-0 px-4 pb-3 pt-2">
+          <div className="glass-strong mx-auto flex max-w-[640px] items-center gap-3 rounded-full py-2 pl-4 pr-2 shadow-float">
             <div className="relative">
-              <ChefHat size={22} className="text-primary" />
-              <span className="absolute -top-1.5 -right-2 bg-primary text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-1">{totalPicked}</span>
+              <ChefHat size={22} className="text-primary" aria-hidden="true" />
+              <span className="tabular absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary-action px-1 text-[10px] font-bold text-on-primary">{totalPicked}</span>
             </div>
-            <div className="text-[13px]">
-              {todayLunchIds.size > 0 && <span className="text-primary font-semibold">🍳午餐{todayLunchIds.size}道</span>}
-              {todayLunchIds.size > 0 && todayDinnerIds.size > 0 && <span className="text-text3 mx-1">·</span>}
-              {todayDinnerIds.size > 0 && <span className="text-mint font-semibold">🍲晚餐{todayDinnerIds.size}道</span>}
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-medium text-text2">
+              {todayLunchIds.size > 0 && <span className="tabular">午餐 {todayLunchIds.size} 道</span>}
+              {todayLunchIds.size > 0 && todayDinnerIds.size > 0 && <span className="text-text4">·</span>}
+              {todayDinnerIds.size > 0 && <span className="tabular">晚餐 {todayDinnerIds.size} 道</span>}
             </div>
+            <Button size="sm" onClick={() => setShowTodayModal(true)}>今日菜单</Button>
           </div>
-          <div className="flex-1" />
-          <button
-            onClick={() => setShowTodayModal(true)}
-            className="py-2 px-5 rounded-full text-[13px] font-semibold bg-primary text-white transition-all active:scale-96"
-          >
-            今日菜单
-          </button>
         </div>
       )}
 
@@ -460,32 +435,32 @@ function DishCatalogue({ scope }: { scope: string }) {
         <AnimatedBottomSheet
           label="今日菜单"
           onClose={() => setShowTodayModal(false)}
-          className="flex max-h-[70dvh] flex-col rounded-t-2xl"
+          className="flex max-h-[70dvh] flex-col rounded-t-3xl"
         >
           {({ close }) => (
             <>
-              <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                <div className="text-base font-bold">📋 今日菜单</div>
-                <button onClick={close} aria-label="关闭今日菜单" className="w-11 h-11 rounded-full bg-bg flex items-center justify-center text-text2 active:scale-95 transition-transform">
+              <div className="flex items-center justify-between px-5 pb-3 pt-4">
+                <div className="flex items-center gap-2 text-[17px] font-bold text-text"><ClipboardList size={18} className="text-primary" aria-hidden="true" />今日菜单</div>
+                <Button variant="soft" size="icon" onClick={close} aria-label="关闭今日菜单">
                   <X size={16} />
-                </button>
+                </Button>
               </div>
 
-              <div className="app-scroll flex-1 overflow-y-auto px-5 py-3 scrollbar-none">
-                <div className="mb-4 grid grid-cols-3 gap-2">
-                  <div className="rounded-2xl bg-bg px-3 py-2.5">
-                    <div className="text-[11px] font-semibold text-text3">菜品</div>
-                    <div className="text-lg font-extrabold leading-tight">{todayMenuCount} 道</div>
+              <div className="app-scroll flex-1 overflow-y-auto px-5 pb-3 scrollbar-none">
+                <div className="mb-5 grid grid-cols-3 gap-2">
+                  <div className="rounded-2xl bg-inset px-3 py-2.5">
+                    <div className="text-[11px] font-medium text-text3">菜品</div>
+                    <div className="tabular text-[17px] font-bold leading-tight text-text">{todayMenuCount} 道</div>
                   </div>
-                  <div className="rounded-2xl bg-bg px-3 py-2.5">
-                    <div className="text-lg font-extrabold leading-tight">午餐 {todayLunchRecords.length} 道</div>
-                    <div className="mt-0.5 truncate text-[11px] font-semibold text-text3">
+                  <div className="rounded-2xl bg-inset px-3 py-2.5">
+                    <div className="tabular text-[17px] font-bold leading-tight text-text">午餐 {todayLunchRecords.length} 道</div>
+                    <div className="tabular mt-0.5 truncate text-[11px] font-medium text-text3">
                       约用时 {todayLunchCookMinutes > 0 ? `${todayLunchCookMinutes}m` : "-"}
                     </div>
                   </div>
-                  <div className="rounded-2xl bg-bg px-3 py-2.5">
-                    <div className="text-lg font-extrabold leading-tight">晚餐 {todayDinnerRecords.length} 道</div>
-                    <div className="mt-0.5 truncate text-[11px] font-semibold text-text3">
+                  <div className="rounded-2xl bg-inset px-3 py-2.5">
+                    <div className="tabular text-[17px] font-bold leading-tight text-text">晚餐 {todayDinnerRecords.length} 道</div>
+                    <div className="tabular mt-0.5 truncate text-[11px] font-medium text-text3">
                       约用时 {todayDinnerCookMinutes > 0 ? `${todayDinnerCookMinutes}m` : "-"}
                     </div>
                   </div>
@@ -493,7 +468,7 @@ function DishCatalogue({ scope }: { scope: string }) {
 
                 {todayLunchRecords.length > 0 && (
                   <div className="mb-5">
-                    <div className="text-[13px] font-bold text-primary mb-2.5 flex items-center gap-1.5">🍳 午餐</div>
+                    <div className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-text2"><Sun size={15} className="text-primary" aria-hidden="true" />午餐</div>
                     <div className="space-y-2">
                       {todayLunchRecords.map((r) => (
                         <TodayMenuItem
@@ -509,7 +484,7 @@ function DishCatalogue({ scope }: { scope: string }) {
                 )}
                 {todayDinnerRecords.length > 0 && (
                   <div className="mb-2">
-                    <div className="text-[13px] font-bold text-mint mb-2.5 flex items-center gap-1.5">🍲 晚餐</div>
+                    <div className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-text2"><MoonStar size={15} className="text-primary" aria-hidden="true" />晚餐</div>
                     <div className="space-y-2">
                       {todayDinnerRecords.map((r) => (
                         <TodayMenuItem
@@ -524,14 +499,12 @@ function DishCatalogue({ scope }: { scope: string }) {
                   </div>
                 )}
                 {todayLunchRecords.length === 0 && todayDinnerRecords.length === 0 && (
-                  <div className="text-center py-8 text-text3 text-sm">还没有选择今日菜品</div>
+                  <EmptyState compact icon={ClipboardList} title="还没有选择今日菜品" />
                 )}
               </div>
 
-              <div className="px-5 py-3 border-t border-border" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
-                <button onClick={close} className="w-full py-2.5 rounded-full text-[13px] font-semibold bg-primary text-white transition-all active:scale-96">
-                  继续选菜
-                </button>
+              <div className="px-5 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
+                <Button block onClick={close}>继续选菜</Button>
               </div>
             </>
           )}
@@ -541,46 +514,34 @@ function DishCatalogue({ scope }: { scope: string }) {
   )
 }
 
+function DishMeta({ dish }: { dish: Dish }) {
+  const parts = [dish.category, dish.cook_time > 0 ? `${dish.cook_time}分钟` : "", diffLabel(dish.difficulty)].filter(Boolean)
+  return <>{parts.join(" · ")}</>
+}
+
 function TodayMenuItem({ record, dish, onDelete, onClick }: { record: MealRecord; dish?: Dish; onDelete: () => void; onClick: () => void }) {
   const dishHasImage = dish && isImageUrl(dish.image_url)
   const recordHasImage = !dishHasImage && isImageUrl(record.dish_image_url)
   return (
-    <div className="flex items-center gap-3 p-2.5 bg-bg rounded-xl">
-      <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`查看${record.dish_name}`}>
-      <div className="w-[52px] h-[52px] rounded-lg overflow-hidden flex-shrink-0 bg-gradient-to-br from-primary-light to-pink-light cursor-pointer">
-        {dishHasImage ? (
-          <DishImage dish={dish!} className="w-full h-full" emojiSize="text-[20px]" />
-        ) : recordHasImage ? (
-          <img src={record.dish_image_url} alt={record.dish_name} className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-[20px]">{record.dish_emoji || "🍽"}</div>
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-[14px] font-semibold truncate">{record.dish_name}</div>
-        <div className="flex items-center gap-1.5 text-[11px] text-text2 mt-0.5">
-          {dish?.category && <span>{dish.category}</span>}
-          {dish?.cook_time != null && dish.cook_time > 0 && (
-            <>
-              <span className="w-[3px] h-[3px] rounded-full bg-text3" />
-              <span>{dish.cook_time}分钟</span>
-            </>
-          )}
-          {dish?.difficulty && (
-            <>
-              <span className="w-[3px] h-[3px] rounded-full bg-text3" />
-              <span className={diffColor(dish.difficulty)}>{diffLabel(dish.difficulty)}</span>
-            </>
+    <div className="flex items-center gap-3 rounded-2xl bg-inset p-2.5">
+      <button type="button" onClick={onClick} className="pressable flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`查看${record.dish_name}`}>
+        <div className="h-[52px] w-[52px] flex-shrink-0 overflow-hidden rounded-xl bg-primary-light">
+          {dishHasImage ? (
+            <DishImage dish={dish!} className="w-full h-full" emojiSize="text-[20px]" />
+          ) : recordHasImage ? (
+            <img src={record.dish_image_url} alt={record.dish_name} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-[20px]">{record.dish_emoji || "🍽"}</div>
           )}
         </div>
-      </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-semibold text-text">{record.dish_name}</div>
+          {dish && <div className="mt-0.5 truncate text-[12px] text-text3"><DishMeta dish={dish} /></div>}
+        </div>
       </button>
-      <button
-        onClick={onDelete} aria-label={`从今日菜单移除${record.dish_name}`}
-        className="w-11 h-11 rounded-full bg-red-light text-red flex items-center justify-center transition-all active:scale-90 flex-shrink-0"
-      >
-        <Trash2 size={14} />
-      </button>
+      <Button variant="danger" size="icon" onClick={onDelete} aria-label={`从今日菜单移除${record.dish_name}`}>
+        <Trash2 size={15} />
+      </Button>
     </div>
   )
 }
@@ -597,35 +558,34 @@ interface DishRowProps {
 
 function DishRow({ dish, isFav, isLunch, isDinner, onToggleFav, onToggleMeal, onClick }: DishRowProps) {
   return (
-    <div className="flex items-center gap-3 py-2.5 px-1 rounded-xl transition-all active:bg-card group">
-      <button type="button" aria-label={`查看${dish.name}`}
-        onClick={onClick}
-        className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-primary-light to-pink-light cursor-pointer"
-      >
-        <DishImage dish={dish} className="w-full h-full" emojiSize="text-[28px]" />
+    <div className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
+      <button type="button" onClick={onClick} aria-label={`查看${dish.name}`} className="pressable flex min-w-0 flex-1 items-center gap-3 text-left">
+        <div className="h-[72px] w-[72px] flex-shrink-0 overflow-hidden rounded-2xl bg-primary-light">
+          <DishImage dish={dish} className="w-full h-full" emojiSize="text-[28px]" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="line-clamp-2 text-[15px] font-semibold leading-snug text-text">{dish.name}</div>
+          <div className="mt-1 truncate text-[12px] text-text3"><DishMeta dish={dish} /></div>
+          {(!!dish.family_id || dish.taste) && (
+            <div className="mt-1.5 flex min-w-0 items-center gap-1.5 overflow-hidden">
+              {!!dish.family_id && <Tag tone="primary">家庭共享</Tag>}
+              {dish.taste && <Tag className="max-w-[9rem] truncate">{dish.taste}</Tag>}
+            </div>
+          )}
+        </div>
       </button>
-
-      <div className="flex-1 min-w-0 relative">
-        <div className="flex items-center gap-1 mb-0.5">
-          <button type="button" onClick={onClick} className="min-h-11 min-w-0 flex-1 text-left text-[14px] font-semibold"><span className="line-clamp-2">{dish.name}</span></button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onToggleFav() }}
-            aria-label={`${isFav ? "取消收藏" : "收藏"}${dish.name}`} aria-pressed={isFav}
-            className={`h-11 w-11 text-[18px] transition-all active:scale-90 flex-shrink-0 ${isFav ? "text-primary" : "text-text3"}`}
-          >
-            {isFav ? "❤" : "♡"}
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-text2 mb-2">
-          {!!dish.family_id && <span className="rounded bg-mint-light px-1.5 py-0.5 text-mint">家庭共享</span>}
-          <span className="whitespace-nowrap">{dish.category}</span>
-          {dish.cook_time > 0 && <span className="whitespace-nowrap">{dish.cook_time}分钟</span>}
-          <span className={`whitespace-nowrap ${diffColor(dish.difficulty)}`}>{diffLabel(dish.difficulty)}</span>
-          {dish.taste && <span className="max-w-full truncate">{dish.taste}</span>}
-        </div>
-        <div className="flex items-center gap-2">
-          <MealToggle active={isLunch} emoji="🍳" label="午餐" onClick={() => onToggleMeal("lunch")} color="primary" />
-          <MealToggle active={isDinner} emoji="🍲" label="晚餐" onClick={() => onToggleMeal("dinner")} color="mint" />
+      <div className="flex flex-shrink-0 flex-col items-center gap-1">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onToggleFav() }}
+          aria-label={`${isFav ? "取消收藏" : "收藏"}${dish.name}`} aria-pressed={isFav}
+          className={`pressable flex h-9 w-9 items-center justify-center rounded-full ${isFav ? "text-primary" : "text-text4 hover:text-text2"}`}
+        >
+          <Heart size={18} strokeWidth={2.2} fill={isFav ? "currentColor" : "none"} />
+        </button>
+        <div className="flex gap-1">
+          <MealToggle active={isLunch} icon={Sun} label="午餐" onClick={() => onToggleMeal("lunch")} />
+          <MealToggle active={isDinner} icon={MoonStar} label="晚餐" onClick={() => onToggleMeal("dinner")} />
         </div>
       </div>
     </div>
@@ -634,29 +594,25 @@ function DishRow({ dish, isFav, isLunch, isDinner, onToggleFav, onToggleMeal, on
 
 interface MealToggleProps {
   active: boolean
-  emoji: string
+  icon: LucideIcon
   label: string
   onClick: () => void
-  color: "primary" | "mint"
 }
 
-function MealToggle({ active, emoji, label, onClick, color }: MealToggleProps) {
-  const activeClass = color === "primary"
-    ? "bg-primary text-white border-primary"
-    : "bg-mint text-white border-mint"
-  const inactiveClass = "bg-card border-border text-text2"
-
+function MealToggle({ active, icon: Icon, label, onClick }: MealToggleProps) {
   return (
     <button
+      type="button"
       onClick={(e) => { e.stopPropagation(); onClick() }}
-      aria-pressed={active} aria-label={`${active ? "移出" : "加入"}${label}`}
-      className={`flex flex-1 min-h-11 min-w-0 justify-center items-center gap-1 px-1.5 py-1 whitespace-nowrap rounded-full text-[11px] font-semibold border transition-all active:scale-95 ${
-        active ? activeClass : inactiveClass
+      aria-pressed={active} aria-label={`${active ? "移出" : "加入"}${label}`} title={label}
+      className={`pressable relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+        active ? "bg-primary-action text-on-primary" : "bg-inset text-text2 hover:text-text"
       }`}
     >
-      {active ? <Minus size={10} /> : <Plus size={10} />}
-      <span>{emoji}</span>
-      <span>{label}</span>
+      <Icon size={16} strokeWidth={2.2} />
+      <span className={`absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full ${active ? "bg-card text-primary" : "bg-card text-text3"} shadow-card`}>
+        {active ? <Check size={9} strokeWidth={3} /> : <Plus size={9} strokeWidth={3} />}
+      </span>
     </button>
   )
 }

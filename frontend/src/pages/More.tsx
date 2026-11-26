@@ -1,20 +1,52 @@
 import RequestState from "@/components/RequestState"
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { weekPlanApi, shoppingListApi, mealPlansApi } from "@/api"
 import { Flip, gsap, motionDuration, useGSAP } from "@/lib/gsap"
 import AnimatedBottomSheet from "@/components/AnimatedBottomSheet"
 import PageHeader from "@/components/PageHeader"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import EmptyState from "@/components/ui/EmptyState"
+import { Section, SheetHeader, Tag } from "@/components/ui/misc"
 import type { WeekDayPlan, ShoppingCategory, MealRecord } from "@/types"
 import toast from "react-hot-toast"
-import { ShoppingBasket } from "lucide-react"
+import { CalendarDays, Check, ChevronDown, ChevronRight, Coffee, Home, Moon, RefreshCw, ShoppingBasket, ShoppingCart, Sun } from "lucide-react"
 import { healthDate } from "@/lib/health-date"
 
 function getTodayStr() { return healthDate() }
 function getTomorrowStr() { return healthDate(1) }
 
 const dayOrder: Record<string, number> = { "周一": 1, "周二": 2, "周三": 3, "周四": 4, "周五": 5, "周六": 6, "周日": 7 }
+
+function MealDishes({ label, icon, dishes, onOpen }: {
+  label: string
+  icon: ReactNode
+  dishes: { id: number; name: string }[]
+  onOpen?: (id: number) => void
+}) {
+  if (dishes.length === 0) return null
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-1.5 inline-flex w-12 shrink-0 items-center gap-1 text-[12px] font-semibold text-text3">{icon}{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+        {dishes.map((dish) => onOpen ? (
+          <button
+            key={dish.id}
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onOpen(dish.id) }}
+            className="pressable inline-flex min-h-9 items-center rounded-full bg-inset px-3 text-[13px] font-medium text-text hover:bg-primary-light hover:text-primary"
+          >
+            {dish.name}
+          </button>
+        ) : (
+          <span key={dish.id} className="inline-flex min-h-8 items-center rounded-full bg-inset px-3 text-[13px] font-medium text-text">{dish.name}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function QuickRecordModal({ day, todayStr, tomorrowStr, onConfirm, onClose }: {
   day: WeekDayPlan
@@ -25,45 +57,18 @@ function QuickRecordModal({ day, todayStr, tomorrowStr, onConfirm, onClose }: {
 }) {
   const dateLabel = day.date === todayStr ? "今天" : day.date === tomorrowStr ? "明天" : day.day_name
   return (
-    <AnimatedBottomSheet onClose={onClose} className="rounded-t-3xl p-5 pb-8 shadow-[0_-4px_24px_rgba(0,0,0,.12)]">
+    <AnimatedBottomSheet onClose={onClose} label={`快速点菜 · ${dateLabel}`} className="rounded-t-3xl bg-card px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-pop">
       {({ close }) => (
       <>
-        <div className="w-10 h-1 rounded-full bg-border2 mx-auto mb-4" />
-        <div className="text-lg font-bold mb-1">快速点菜 · {dateLabel}</div>
-        <div className="text-xs text-text2 mb-4">{day.date.slice(5)} {day.day_name}</div>
-        {(day.breakfast || []).length > 0 && (
-          <div className="mb-3">
-            <div className="text-xs font-semibold text-primary mb-1.5">早餐</div>
-            <div className="flex flex-wrap gap-1.5">
-              {(day.breakfast || []).map((d) => (
-                <span key={d.id} className="px-2.5 py-1 rounded-[8px] text-xs bg-primary-light text-primary font-medium">{d.name}</span>
-              ))}
-            </div>
-          </div>
-        )}
-        {day.lunch.length > 0 && (
-          <div className="mb-3">
-            <div className="text-xs font-semibold text-primary mb-1.5">🍳 午餐</div>
-            <div className="flex flex-wrap gap-1.5">
-              {day.lunch.map((d) => (
-                <span key={d.id} className="px-2.5 py-1 rounded-[8px] text-xs bg-primary-light text-primary font-medium">{d.name}</span>
-              ))}
-            </div>
-          </div>
-        )}
-        {day.dinner.length > 0 && (
-          <div className="mb-4">
-            <div className="text-xs font-semibold text-mint mb-1.5">🍲 晚餐</div>
-            <div className="flex flex-wrap gap-1.5">
-              {day.dinner.map((d) => (
-                <span key={d.id} className="px-2.5 py-1 rounded-[8px] text-xs bg-mint-light text-mint font-medium">{d.name}</span>
-              ))}
-            </div>
-          </div>
-        )}
+        <SheetHeader title={`快速点菜 · ${dateLabel}`} description={`${day.date.slice(5)} ${day.day_name}`} onClose={close} />
+        <div className="mb-6 space-y-3 rounded-2xl bg-inset/60 p-4">
+          <MealDishes label="早餐" icon={<Coffee size={13} aria-hidden="true" />} dishes={day.breakfast || []} />
+          <MealDishes label="午餐" icon={<Sun size={13} aria-hidden="true" />} dishes={day.lunch} />
+          <MealDishes label="晚餐" icon={<Moon size={13} aria-hidden="true" />} dishes={day.dinner} />
+        </div>
         <div className="flex gap-3">
-          <button onClick={close} className="flex-1 py-2.5 rounded-full text-sm font-semibold border-[1.5px] border-border transition-all active:scale-96">取消</button>
-          <button onClick={onConfirm} className="flex-1 py-2.5 rounded-full text-sm font-semibold bg-primary text-white transition-all active:scale-96">确认点菜</button>
+          <Button variant="soft" size="lg" className="flex-1" onClick={close}>取消</Button>
+          <Button size="lg" className="flex-1" onClick={onConfirm}>确认点菜</Button>
         </div>
       </>
       )}
@@ -79,70 +84,28 @@ function WeekDayCard({ day, todayStr, tomorrowStr, navigate, onCardClick }: {
   onCardClick: () => void
 }) {
   const isTodayOrTomorrow = day.date === todayStr || day.date === tomorrowStr
+  const empty = !day.breakfast?.length && day.lunch.length === 0 && day.dinner.length === 0
+  const open = (id: number) => navigate(`/dishes/${id}`)
   return (
     <div
       onClick={() => { if (isTodayOrTomorrow) onCardClick() }}
-      className={`bg-card rounded-2xl p-3.5 px-4 shadow-[0_1px_3px_rgba(0,0,0,.04),0_4px_12px_rgba(0,0,0,.04)] border border-border ${isTodayOrTomorrow ? "cursor-pointer active:scale-98" : ""}`}
+      className={`rounded-3xl bg-card p-4 shadow-card ${isTodayOrTomorrow ? "pressable cursor-pointer" : ""}`}
     >
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-sm font-bold">
-          {day.day_name}{" "}
-          {day.date === todayStr ? <span className="text-primary text-xs">今天</span> : day.date === tomorrowStr ? <span className="text-mint text-xs">明天</span> : null}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-[16px] font-semibold text-text">{day.day_name}</span>
+          {day.date === todayStr ? <Tag tone="solid">今天</Tag> : day.date === tomorrowStr ? <Tag tone="primary">明天</Tag> : null}
         </div>
-        <div className="text-[11px] text-text2">{day.date.slice(5)}</div>
+        <div className="flex items-center gap-1 text-[12px] text-text3">
+          <span className="tabular">{day.date.slice(5)}</span>
+          {isTodayOrTomorrow && !empty && <ChevronRight size={15} className="text-text4" aria-hidden="true" />}
+        </div>
       </div>
-      <div className="flex flex-col gap-1.5">
-        {(day.breakfast || []).length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-primary font-semibold w-8 shrink-0">早餐</span>
-            <div className="flex flex-wrap gap-1.5">
-              {(day.breakfast || []).map((dish) => (
-                <button
-                  key={dish.id}
-                  onClick={(e) => { e.stopPropagation(); navigate(`/dishes/${dish.id}`) }}
-                  className="min-h-11 px-2.5 py-1 rounded-[8px] text-xs bg-primary-light text-primary font-medium cursor-pointer active:scale-95 transition-all"
-                >
-                  {dish.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {day.lunch.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-primary font-semibold w-8 shrink-0">午餐</span>
-            <div className="flex flex-wrap gap-1.5">
-              {day.lunch.map((dish) => (
-                <div
-                  key={dish.id}
-                  onClick={(e) => { e.stopPropagation(); navigate(`/dishes/${dish.id}`) }}
-                  className="px-2.5 py-1 rounded-[8px] text-xs bg-primary-light text-primary font-medium cursor-pointer active:scale-95 transition-all"
-                >
-                  {dish.name}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {day.dinner.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-mint font-semibold w-8 shrink-0">晚餐</span>
-            <div className="flex flex-wrap gap-1.5">
-              {day.dinner.map((dish) => (
-                <div
-                  key={dish.id}
-                  onClick={(e) => { e.stopPropagation(); navigate(`/dishes/${dish.id}`) }}
-                  className="px-2.5 py-1 rounded-[8px] text-xs bg-mint-light text-mint font-medium cursor-pointer active:scale-95 transition-all"
-                >
-                  {dish.name}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {!day.breakfast?.length && day.lunch.length === 0 && day.dinner.length === 0 && (
-          <div className="text-xs text-text3 py-1">暂无菜品</div>
-        )}
+      <div className="flex flex-col gap-2.5">
+        <MealDishes label="早餐" icon={<Coffee size={13} aria-hidden="true" />} dishes={day.breakfast || []} onOpen={open} />
+        <MealDishes label="午餐" icon={<Sun size={13} aria-hidden="true" />} dishes={day.lunch} onOpen={open} />
+        <MealDishes label="晚餐" icon={<Moon size={13} aria-hidden="true" />} dishes={day.dinner} onOpen={open} />
+        {empty && <div className="py-1 text-[13px] text-text3">暂无菜品</div>}
       </div>
     </div>
   )
@@ -287,81 +250,88 @@ export default function More() {
     <div className="animate-fadeUp">
       <PageHeader title="一周菜单与买菜清单" subtitle="7 天午晚餐 · 食材自动合并" icon={ShoppingBasket} onBack={() => navigate(-1)} />
 
-      <div className="px-5 py-4 max-w-[640px] mx-auto">
-        <div className="flex items-center justify-between mb-3.5">
-          <div className="text-lg font-bold">📅 一周菜单</div>
-          <button
-            onClick={() => regenerateMut.mutate()}
-            disabled={regenerateMut.isPending}
-            className={`text-sm font-semibold text-text2 hover:text-primary hover:bg-primary-light px-3 py-1.5 rounded-full transition-all ${regenerateMut.isPending ? "opacity-50 pointer-events-none" : ""}`}
-          >
-            {regenerateMut.isPending ? "生成中..." : "🔄 重新生成"}
-          </button>
-        </div>
-        {(weekError || weekLoading) && <RequestState error={weekError} onRetry={() => { void reloadWeek() }} compact />}
-        <div ref={weekListRef} className="flex flex-col gap-2.5 mb-1">
-          {displayDays.map((day: WeekDayPlan) => (
-            <div
-              key={day.date}
-              className="week-day-card"
-            >
-              <WeekDayCard day={day} todayStr={todayStr} tomorrowStr={tomorrowStr} navigate={navigate} onCardClick={() => setModalDay(day)} />
-            </div>
-          ))}
-        </div>
-
-        {days.length > 2 && (
-          <button
-            onClick={toggleWeekDays}
-            className="w-full py-2 text-sm font-medium text-mint bg-mint-light/50 rounded-xl mt-2 mb-7 transition-all active:scale-98"
-          >
-            {showAllWeekDays ? "收起菜单" : "查看完整一周菜单 ▾"}
-          </button>
-        )}
-        {days.length <= 2 && <div className="mb-7" />}
-
-        <div className="flex items-center justify-between mb-3.5">
-          <div className="text-lg font-bold">🛒 买菜清单</div>
-          {totalItems > 0 && (
-            <span className="text-xs text-mint font-medium">
-              待买 {needBuyItems} · 已买 {totalChecked} · 家中 {totalInStock}
-            </span>
-          )}
-        </div>
-        <div className="bg-card rounded-2xl overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,.04),0_4px_12px_rgba(0,0,0,.04)] border border-border mb-7">
-          {shoppingError || shoppingLoading ? <RequestState error={shoppingError} onRetry={() => { void reloadShopping() }} compact /> : shoppingList.length === 0 ? (
-            <div className="py-5 px-4 text-center text-sm text-text3">暂无买菜清单，点菜后自动生成今日+明日食材</div>
-          ) : (
-            shoppingList.map((cat: ShoppingCategory, ci: number) => (
-              <div key={ci} className={`px-4 py-3 ${ci > 0 ? "border-t border-border" : ""}`}>
-                <div className="text-[13px] font-bold text-text2 mb-2 tracking-wide">{cat.category}</div>
-                {cat.items.map((item, ii) => (
-                  <div key={ii} className={`flex items-center gap-2.5 py-1.5 text-sm ${item.in_stock ? "opacity-70" : ""}`}>
-                    <button
-                      onClick={() => checkMut.mutate({ item_name: item.name, meal_date: todayStr, checked: !item.checked })}
-                      aria-label={`${item.checked ? "取消已买" : "标记已买"}：${item.name}`} aria-pressed={item.checked}
-                      disabled={item.in_stock || checkMut.isPending}
-                      className={`w-11 h-11 rounded-md border-2 flex items-center justify-center text-xs flex-shrink-0 transition-all ${item.checked ? "bg-mint border-mint text-white" : item.in_stock ? "bg-yellow-light border-yellow text-yellow" : "border-border2 text-transparent"}`}
-                    >{item.in_stock ? "家" : "✓"}</button>
-                    <span className={`transition-all ${item.checked || item.in_stock ? "line-through text-text3" : ""}`}>{item.name}</span>
-                    <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
-                      <span className="text-xs text-text3">{item.amount}</span>
-                      <button
-                        onClick={() => inventoryMut.mutate({ item_name: item.name, in_stock: !item.in_stock })}
-                        disabled={inventoryMut.isPending}
-                        className={`min-h-11 px-3 py-1.5 rounded-full text-[10px] font-semibold border transition-all active:scale-95 disabled:opacity-60 ${item.in_stock ? "bg-yellow-light text-yellow border-yellow/30" : "bg-bg text-text3 border-border"}`}
-                      >
-                        {item.in_stock ? "家中有" : "库存"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
+      <div className="mx-auto max-w-[640px] px-4 pb-10 pt-2">
+        <Section
+          title={<span className="inline-flex items-center gap-2"><CalendarDays size={18} className="text-primary" aria-hidden="true" />一周菜单</span>}
+          action={
+            <Button variant="ghost" size="sm" onClick={() => regenerateMut.mutate()} disabled={regenerateMut.isPending}>
+              <RefreshCw size={15} className={regenerateMut.isPending ? "animate-spin" : ""} aria-hidden="true" />
+              {regenerateMut.isPending ? "生成中..." : "重新生成"}
+            </Button>
+          }
+        >
+          {(weekError || weekLoading) && <RequestState error={weekError} onRetry={() => { void reloadWeek() }} compact />}
+          <div ref={weekListRef} className="flex flex-col gap-3">
+            {displayDays.map((day: WeekDayPlan) => (
+              <div
+                key={day.date}
+                className="week-day-card"
+              >
+                <WeekDayCard day={day} todayStr={todayStr} tomorrowStr={tomorrowStr} navigate={navigate} onCardClick={() => setModalDay(day)} />
               </div>
-            ))
+            ))}
+          </div>
+
+          {days.length > 2 && (
+            <Button variant="soft" block className="mt-3" onClick={toggleWeekDays} aria-expanded={showAllWeekDays}>
+              {showAllWeekDays ? "收起菜单" : "查看完整一周菜单"}
+              <ChevronDown size={16} className={`transition-transform duration-300 ${showAllWeekDays ? "rotate-180" : ""}`} aria-hidden="true" />
+            </Button>
           )}
-        </div>
+        </Section>
 
-
+        <Section
+          title={<span className="inline-flex items-center gap-2"><ShoppingCart size={18} className="text-primary" aria-hidden="true" />买菜清单</span>}
+          action={totalItems > 0 ? (
+            <span className="tabular text-[12px] font-medium text-text3">
+              待买 <span className="text-primary">{needBuyItems}</span> · 已买 {totalChecked} · 家中 {totalInStock}
+            </span>
+          ) : undefined}
+        >
+          {shoppingError || shoppingLoading ? <div className="rounded-3xl bg-card shadow-card"><RequestState error={shoppingError} onRetry={() => { void reloadShopping() }} compact /></div> : shoppingList.length === 0 ? (
+            <div className="rounded-3xl bg-card shadow-card">
+              <EmptyState icon={ShoppingBasket} compact title="暂无买菜清单" description="点菜后自动生成今日+明日食材" />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {shoppingList.map((cat: ShoppingCategory, ci: number) => (
+                <div key={ci} className="rounded-3xl bg-card px-4 pb-2 pt-4 shadow-card">
+                  <div className="mb-1 flex items-center justify-between px-1">
+                    <span className="text-[13px] font-semibold text-text2">{cat.category}</span>
+                    <span className="tabular text-[12px] text-text4">{cat.items.filter((item) => item.checked || item.in_stock).length}/{cat.items.length}</span>
+                  </div>
+                  <ul className="divide-y divide-border/70">
+                    {cat.items.map((item, ii) => (
+                      <li key={ii} className={`flex min-h-[60px] items-center gap-3 py-1.5 ${item.in_stock ? "opacity-70" : ""}`}>
+                        <button
+                          onClick={() => checkMut.mutate({ item_name: item.name, meal_date: todayStr, checked: !item.checked })}
+                          aria-label={`${item.checked ? "取消已买" : "标记已买"}：${item.name}`} aria-pressed={item.checked}
+                          disabled={item.in_stock || checkMut.isPending}
+                          className="pressable -ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                        >
+                          <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold transition-colors ${item.checked ? "bg-primary-action text-on-primary" : item.in_stock ? "bg-primary-light text-primary" : "shadow-[inset_0_0_0_1.5px_var(--color-border2)] text-transparent"}`}>
+                            {item.in_stock ? <Home size={13} aria-hidden="true" /> : <Check size={14} strokeWidth={3} aria-hidden="true" />}
+                          </span>
+                        </button>
+                        <span className={`min-w-0 flex-1 truncate text-[15px] transition-colors ${item.checked || item.in_stock ? "text-text3 line-through" : "text-text"}`}>{item.name}</span>
+                        <span className="shrink-0 text-[13px] text-text3">{item.amount}</span>
+                        <Chip
+                          size="sm"
+                          selected={item.in_stock}
+                          onClick={() => inventoryMut.mutate({ item_name: item.name, in_stock: !item.in_stock })}
+                          disabled={inventoryMut.isPending}
+                          className="disabled:opacity-60"
+                        >
+                          {item.in_stock ? "家中有" : "库存"}
+                        </Chip>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
       </div>
 
       {modalDay && (

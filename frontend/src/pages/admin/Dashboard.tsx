@@ -1,6 +1,10 @@
 import RequestState from "@/components/RequestState"
+import StatCard from "@/components/StatCard"
+import { Section, Tag } from "@/components/ui/misc"
+import IconTile from "@/components/ui/IconTile"
 import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
+import { ChevronRight, ClipboardList, LayoutList, MessageSquareQuote, Plus, type LucideIcon } from "lucide-react"
 import { dashboardApi } from "@/api"
 
 function moodLabel(m: string) {
@@ -16,6 +20,8 @@ function mealLabel(t: string) {
 
 function diffLabel(d: string) { return d === "easy" ? "简单" : d === "medium" ? "中等" : "困难" }
 
+const cardClass = "overflow-hidden rounded-3xl bg-card shadow-card"
+
 export default function AdminDashboard() {
   const navigate = useNavigate()
   const { data: d, isLoading , error: loadError, refetch: retryLoad } = useQuery({
@@ -25,140 +31,114 @@ export default function AdminDashboard() {
 
   if (loadError) return <div><RequestState error={loadError} onRetry={() => { void retryLoad() }} /></div>
 
-  if (isLoading) return <div className="p-8 text-center text-text2">加载中...</div>
+  if (isLoading) return <div className="p-8 text-center text-[14px] text-text3">加载中...</div>
 
   const trend = d?.week_trend || []
   const maxTrend = Math.max(...trend.map((w) => w.count), 1)
 
+  const actions: { icon: LucideIcon; title: string; desc: string; to: string }[] = [
+    { icon: Plus, title: "添加菜品", desc: "新增一道菜谱", to: "/admin/dishes/new" },
+    { icon: LayoutList, title: "管理菜品", desc: "搜索筛选批量操作", to: "/admin/dishes" },
+    { icon: ClipboardList, title: "用餐记录", desc: "查看和管理记录", to: "/admin/records" },
+    { icon: MessageSquareQuote, title: "语录管理", desc: "推荐语录增删改", to: "/admin/quotes" },
+  ]
+
   return (
-    <div className="px-5 py-4 max-w-[640px] mx-auto pb-20">
-      <div className="grid grid-cols-3 gap-2.5 mb-5">
-        <div className="bg-card rounded-2xl p-3 shadow-sm text-center">
-          <div className="text-xl font-extrabold">{d?.total_dishes || 0}</div>
-          <div className="text-[11px] text-text2">菜品总数</div>
-        </div>
-        <div className="bg-card rounded-2xl p-3 shadow-sm text-center">
-          <div className="text-xl font-extrabold text-mint">{d?.enabled_dishes || 0}</div>
-          <div className="text-[11px] text-text2">启用中</div>
-        </div>
-        <div className="bg-card rounded-2xl p-3 shadow-sm text-center">
-          <div className="text-xl font-extrabold text-text3">{d?.disabled_dishes || 0}</div>
-          <div className="text-[11px] text-text2">已禁用</div>
-        </div>
+    <div className="mx-auto max-w-[1080px] px-4 py-5 pb-20">
+      <div className="mb-7 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatCard value={d?.total_dishes || 0} label="菜品总数" />
+        <StatCard value={d?.enabled_dishes || 0} label="启用中" />
+        <StatCard value={d?.disabled_dishes || 0} label="已禁用" />
+        <StatCard value={d?.today_records || 0} label="今日点菜" />
+        <div className="col-span-2 md:col-span-1"><StatCard value={d?.total_records || 0} label="总记录" /></div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 mb-5">
-        <div className="bg-card rounded-2xl p-3 shadow-sm text-center">
-          <div className="text-xl font-extrabold">{d?.today_records || 0}</div>
-          <div className="text-[11px] text-text2">今日点菜</div>
-        </div>
-        <div className="bg-card rounded-2xl p-3 shadow-sm text-center">
-          <div className="text-xl font-extrabold">{d?.total_records || 0}</div>
-          <div className="text-[11px] text-text2">总记录</div>
-        </div>
-      </div>
-
-      <div className="mb-5">
-        <div className="text-sm font-bold mb-2">近7天点菜趋势</div>
-        <div className="bg-card rounded-2xl p-4 shadow-sm">
-          <div className="flex items-end gap-1.5 h-20">
-            {trend.map((w, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[10px] text-text2 font-semibold">{w.count}</span>
-                <div
-                  className="w-full rounded-t-md bg-primary/70 transition-all"
-                  style={{ height: `${Math.max((w.count / maxTrend) * 48, 3)}px` }}
-                />
-                <span className="text-[9px] text-text3">{w.date.slice(5)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-5">
-        <div className="text-sm font-bold mb-2">分类分布</div>
-        <div className="bg-card rounded-2xl p-4 shadow-sm">
-          <div className="flex flex-wrap gap-2">
-            {(d?.category_counts || []).map((c) => (
-              <span key={c.category} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-primary-light text-primary font-semibold">
-                {c.category}<span className="text-text2">{c.count}</span>
-              </span>
-            ))}
-          </div>
-          {(d?.difficulty_counts || []).length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-border">
-              {(d?.difficulty_counts || []).map((c) => (
-                <span key={c.difficulty} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-bg text-text2 font-semibold">
-                  {diffLabel(c.difficulty)}<span className="text-text3">{c.count}</span>
-                </span>
+      <div className="grid gap-x-5 md:grid-cols-2">
+        <Section title="近7天点菜趋势" className="flex flex-col">
+          <div className="flex-1 rounded-3xl bg-card p-5 shadow-card">
+            <div className="flex h-36 items-end gap-2">
+              {trend.map((w, i) => (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                  <span className="tabular text-[11px] font-semibold text-text2">{w.count}</span>
+                  <div
+                    className="w-full max-w-9 rounded-t-lg rounded-b-sm bg-primary-action transition-all duration-500"
+                    style={{ height: `${Math.max((w.count / maxTrend) * 88, 4)}px`, opacity: w.count === 0 ? 0.25 : 1 }}
+                  />
+                  <span className="tabular text-[10px] text-text3">{w.date.slice(5)}</span>
+                </div>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        </Section>
+
+        <Section title="分类分布" className="flex flex-col">
+          <div className="flex-1 rounded-3xl bg-card p-5 shadow-card">
+            <div className="flex flex-wrap gap-2">
+              {(d?.category_counts || []).map((c) => (
+                <Tag key={c.category} tone="primary" className="px-3 py-1 text-[12px]">
+                  {c.category}<span className="tabular opacity-70">{c.count}</span>
+                </Tag>
+              ))}
+            </div>
+            {(d?.difficulty_counts || []).length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border/70 pt-4">
+                {(d?.difficulty_counts || []).map((c) => (
+                  <Tag key={c.difficulty} className="px-3 py-1 text-[12px]">
+                    {diffLabel(c.difficulty)}<span className="tabular text-text3">{c.count}</span>
+                  </Tag>
+                ))}
+              </div>
+            )}
+          </div>
+        </Section>
+
+        <Section title="热门菜品 TOP8">
+          <div className={cardClass}>
+            {(d?.top_dishes || []).length === 0 && (
+              <div className="py-10 text-center text-[13px] text-text3">暂无记录数据</div>
+            )}
+            {(d?.top_dishes || []).map((t, i) => (
+              <button type="button" key={t.dish_id} onClick={() => navigate(`/admin/dishes/${t.dish_id}`)} className="flex min-h-[56px] w-full items-center gap-3 border-b border-border/70 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-inset/60 active:bg-inset">
+                <span className={`tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${i < 3 ? "bg-primary-action text-on-primary" : "bg-inset text-text3"}`}>
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-text">{t.dish_name}</span>
+                <span className="tabular text-[12px] font-semibold text-primary">{t.count}次</span>
+                <ChevronRight size={16} className="shrink-0 text-text4" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="最近记录">
+          <div className={cardClass}>
+            {(d?.recent_records || []).length === 0 && (
+              <div className="py-10 text-center text-[13px] text-text3">暂无记录</div>
+            )}
+            {(d?.recent_records || []).map((r) => (
+              <div key={r.id} className="flex min-h-[56px] items-center gap-3 border-b border-border/70 px-4 py-2.5 last:border-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-inset text-base">{moodLabel(r.mood)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[14px] font-medium text-text">{r.dish_name}</div>
+                  <div className="tabular text-[12px] text-text3">{r.meal_date} · {mealLabel(r.meal_type)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
       </div>
 
-      <div className="mb-5">
-        <div className="text-sm font-bold mb-2">热门菜品 TOP8</div>
-        <div className="bg-card rounded-2xl overflow-hidden shadow-sm border border-border">
-          {(d?.top_dishes || []).length === 0 && (
-            <div className="py-8 text-center text-sm text-text3">暂无记录数据</div>
-          )}
-          {(d?.top_dishes || []).map((t, i) => (
-            <div key={t.dish_id} onClick={() => navigate(`/admin/dishes/${t.dish_id}`)} className="flex items-center gap-3 px-4 py-2.5 border-b border-border last:border-0 cursor-pointer transition-all active:bg-bg">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${i < 3 ? "bg-primary text-white" : "bg-bg text-text3"}`}>
-                {i + 1}
-              </div>
-              <div className="flex-1 text-sm font-medium truncate">{t.dish_name}</div>
-              <div className="text-xs text-primary font-semibold">{t.count}次</div>
-            </div>
+      <Section title="快捷操作" className="mb-0">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {actions.map((a) => (
+            <button key={a.title} type="button" onClick={() => navigate(a.to)} className="pressable rounded-3xl bg-card p-4 text-left shadow-card">
+              <IconTile icon={a.icon} className="mb-3" />
+              <div className="text-[15px] font-semibold text-text">{a.title}</div>
+              <div className="mt-0.5 text-[12px] text-text3">{a.desc}</div>
+            </button>
           ))}
         </div>
-      </div>
-
-      <div className="mb-5">
-        <div className="text-sm font-bold mb-2">最近记录</div>
-        <div className="bg-card rounded-2xl overflow-hidden shadow-sm border border-border">
-          {(d?.recent_records || []).length === 0 && (
-            <div className="py-8 text-center text-sm text-text3">暂无记录</div>
-          )}
-          {(d?.recent_records || []).map((r) => (
-            <div key={r.id} className="flex items-center gap-3 px-4 py-2.5 border-b border-border last:border-0">
-              <span className="text-base">{moodLabel(r.mood)}</span>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{r.dish_name}</div>
-                <div className="text-[11px] text-text2">{r.meal_date} · {mealLabel(r.meal_type)}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <div className="text-sm font-bold mb-2">快捷操作</div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button onClick={() => navigate("/admin/dishes/new")} className="bg-card rounded-2xl p-4 shadow-sm border border-border text-left transition-all active:scale-99">
-            <div className="text-2xl mb-1.5">➕</div>
-            <div className="text-sm font-semibold">添加菜品</div>
-            <div className="text-[11px] text-text2">新增一道菜谱</div>
-          </button>
-          <button onClick={() => navigate("/admin/dishes")} className="bg-card rounded-2xl p-4 shadow-sm border border-border text-left transition-all active:scale-99">
-            <div className="text-2xl mb-1.5">📋</div>
-            <div className="text-sm font-semibold">管理菜品</div>
-            <div className="text-[11px] text-text2">搜索筛选批量操作</div>
-          </button>
-          <button onClick={() => navigate("/admin/records")} className="bg-card rounded-2xl p-4 shadow-sm border border-border text-left transition-all active:scale-99">
-            <div className="text-2xl mb-1.5">📋</div>
-            <div className="text-sm font-semibold">用餐记录</div>
-            <div className="text-[11px] text-text2">查看和管理记录</div>
-          </button>
-          <button onClick={() => navigate("/admin/quotes")} className="bg-card rounded-2xl p-4 shadow-sm border border-border text-left transition-all active:scale-99">
-            <div className="text-2xl mb-1.5">💬</div>
-            <div className="text-sm font-semibold">语录管理</div>
-            <div className="text-[11px] text-text2">推荐语录增删改</div>
-          </button>
-        </div>
-      </div>
+      </Section>
     </div>
   )
 }

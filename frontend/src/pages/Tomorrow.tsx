@@ -11,6 +11,11 @@ import { healthDate } from "@/lib/health-date"
 import { launchConfetti } from "@/lib/confetti"
 import DishImage from "@/components/DishImage"
 import PageHeader from "@/components/PageHeader"
+import Button from "@/components/ui/Button"
+import Chip from "@/components/ui/Chip"
+import EmptyState from "@/components/ui/EmptyState"
+import IconTile from "@/components/ui/IconTile"
+import { SheetHeader, Tag } from "@/components/ui/misc"
 import toast from "react-hot-toast"
 import {
   CalendarClock,
@@ -70,7 +75,7 @@ const mealMeta: Record<MealType, {
     label: "明天午餐",
     shortLabel: "午餐",
     helper: "中午吃得稳一点",
-    accent: "bg-primary",
+    accent: "bg-primary-action",
     soft: "bg-primary-light",
     text: "text-primary",
     Icon: ChefHat,
@@ -79,9 +84,9 @@ const mealMeta: Record<MealType, {
     label: "明天晚餐",
     shortLabel: "晚餐",
     helper: "晚上吃得舒服一点",
-    accent: "bg-mint",
-    soft: "bg-mint-light",
-    text: "text-mint",
+    accent: "bg-primary-action",
+    soft: "bg-primary-light",
+    text: "text-primary",
     Icon: Moon,
   },
 }
@@ -97,10 +102,10 @@ function diffLabel(difficulty: string) {
   return "费点劲"
 }
 
-function difficultyTone(difficulty: string) {
-  if (difficulty === "easy") return "bg-mint-light text-mint"
-  if (difficulty === "medium") return "bg-yellow-light text-yellow"
-  return "bg-primary-light text-primary"
+function difficultyTone(difficulty: string): "primary" | "neutral" | "danger" {
+  if (difficulty === "easy") return "neutral"
+  if (difficulty === "medium") return "primary"
+  return "danger"
 }
 
 function cookTimeText(dish: Dish) {
@@ -182,23 +187,25 @@ function dishSearchText(dish: Dish) {
     .toLowerCase()
 }
 
-function CountStepper({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function CountStepper({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
   return (
-    <div className="grid h-8 grid-cols-[32px_32px_32px] overflow-hidden rounded-full border border-border bg-bg">
+    <div className="grid h-9 grid-cols-[34px_28px_34px] items-center rounded-full bg-inset p-0.5" role="group" aria-label={`${label}数量`}>
       <button
+        type="button"
         onClick={() => onChange(Math.max(0, value - 1))}
         disabled={value <= 0}
-        className="flex items-center justify-center text-text3 transition-all hover:text-primary disabled:opacity-30"
+        className="pressable flex h-8 w-8 items-center justify-center rounded-full text-text2 hover:bg-card hover:text-text disabled:opacity-30"
         aria-label="减少数量"
         title="减少数量"
       >
         <Minus size={14} strokeWidth={2.4} />
       </button>
-      <div className="flex items-center justify-center text-sm font-extrabold text-text">{value}</div>
+      <div className="tabular text-center text-[14px] font-semibold text-text" aria-live="polite">{value}</div>
       <button
+        type="button"
         onClick={() => onChange(Math.min(maxPerMeal, value + 1))}
         disabled={value >= maxPerMeal}
-        className="flex items-center justify-center text-text3 transition-all hover:text-primary disabled:opacity-30"
+        className="pressable flex h-8 w-8 items-center justify-center rounded-full text-text2 hover:bg-card hover:text-text disabled:opacity-30"
         aria-label="增加数量"
         title="增加数量"
       >
@@ -220,17 +227,19 @@ function ProfileButton({
   const Icon = option.Icon
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`flex min-w-[86px] shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-all active:scale-95 ${
-        active ? "border-primary bg-primary-light text-primary" : "border-border bg-card text-text2 hover:border-primary/30"
+      aria-pressed={active}
+      className={`pressable flex min-w-[96px] shrink-0 items-center gap-2.5 rounded-2xl py-2 pl-2 pr-3.5 text-left transition-colors ${
+        active ? "bg-primary-action text-on-primary shadow-[0_6px_16px_-8px_var(--color-primary-action)]" : "bg-card text-text2 shadow-card hover:text-text"
       }`}
     >
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${active ? "bg-card text-primary" : "bg-bg text-text3"}`}>
-        <Icon size={17} strokeWidth={2.35} />
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${active ? "bg-white/20" : "bg-inset text-text3"}`}>
+        <Icon size={16} strokeWidth={2.2} />
       </span>
       <span className="min-w-0">
-        <span className="block text-[13px] font-bold leading-tight">{option.label}</span>
-        <span className="block truncate text-[10px] font-medium leading-tight opacity-70">{option.hint}</span>
+        <span className="block text-[13px] font-semibold leading-tight">{option.label}</span>
+        <span className="mt-0.5 block truncate text-[11px] leading-tight opacity-75">{option.hint}</span>
       </span>
     </button>
   )
@@ -258,62 +267,51 @@ function PlanSummary({
   disabled: boolean
 }) {
   const savedText = hasSavedPlan ? (hasChanges ? "有修改" : "已保存") : "待保存"
-  const savedTone = hasSavedPlan && !hasChanges ? "bg-mint-light text-mint" : "bg-yellow-light text-yellow"
+  const savedTone = hasSavedPlan && !hasChanges ? "primary" : "neutral"
   const lunchMinutes = totalCookTime(lunch)
   const dinnerMinutes = totalCookTime(dinner)
 
   return (
-    <section className="rounded-[24px] border border-border bg-card p-4 shadow-[0_1px_3px_rgba(0,0,0,.035),0_8px_24px_rgba(26,26,46,.05)]">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1 flex items-center gap-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-primary-light text-primary">
-              <CalendarClock size={22} strokeWidth={2.45} />
-            </span>
-            <div className="min-w-0">
-              <div className="truncate text-[22px] font-extrabold leading-tight tracking-tight">明天菜单</div>
-              <div className="truncate text-[12px] font-semibold text-text3">{dateLabel}</div>
-            </div>
+    <section className="rounded-3xl bg-card p-5 shadow-card">
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={CalendarClock} />
+          <div className="min-w-0">
+            <div className="truncate text-[22px] font-bold leading-tight tracking-tight">明天菜单</div>
+            <div className="tabular mt-0.5 truncate text-[13px] text-text3">{dateLabel}</div>
           </div>
         </div>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-extrabold ${savedTone}`}>{savedText}</span>
+        <Tag tone={savedTone} className="shrink-0" icon={hasSavedPlan && !hasChanges ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : undefined}>{savedText}</Tag>
       </div>
 
-      <div className="mb-4 grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-bg px-3 py-2.5">
-          <div className="text-[11px] font-semibold text-text3">菜品</div>
-          <div className="text-lg font-extrabold leading-tight">{totalCount} 道</div>
+      <div className="mb-5 grid grid-cols-3 gap-2">
+        <div className="rounded-2xl bg-inset px-3 py-3">
+          <div className="text-[12px] text-text3">菜品</div>
+          <div className="tabular mt-0.5 text-[18px] font-bold leading-tight">{totalCount} <span className="text-[13px] font-medium text-text2">道</span></div>
         </div>
-        <div className="rounded-2xl bg-bg px-3 py-2.5">
-          <div className="text-lg font-extrabold leading-tight">午餐 {lunch.length} 道</div>
-          <div className="mt-0.5 truncate text-[11px] font-semibold text-text3">
+        <div className="rounded-2xl bg-inset px-3 py-3">
+          <div className="tabular text-[15px] font-semibold leading-tight">午餐 {lunch.length} 道</div>
+          <div className="tabular mt-1 truncate text-[12px] text-text3">
             约用时 {lunchMinutes > 0 ? `${lunchMinutes}m` : "-"}
           </div>
         </div>
-        <div className="rounded-2xl bg-bg px-3 py-2.5">
-          <div className="text-lg font-extrabold leading-tight">晚餐 {dinner.length} 道</div>
-          <div className="mt-0.5 truncate text-[11px] font-semibold text-text3">
+        <div className="rounded-2xl bg-inset px-3 py-3">
+          <div className="tabular text-[15px] font-semibold leading-tight">晚餐 {dinner.length} 道</div>
+          <div className="tabular mt-1 truncate text-[12px] text-text3">
             约用时 {dinnerMinutes > 0 ? `${dinnerMinutes}m` : "-"}
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <button
-          onClick={onGenerateAll}
-          disabled={disabled}
-          className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-extrabold text-white transition-all hover:bg-primary-dark active:scale-95 disabled:opacity-50"
-        >
-          <Dice5 size={17} strokeWidth={2.5} />
+        <Button onClick={onGenerateAll} disabled={disabled}>
+          <Dice5 size={17} strokeWidth={2.3} />
           重新生成
-        </button>
-        <button
-          onClick={onOpenShopping}
-          className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-border bg-bg text-sm font-extrabold text-text2 transition-all hover:border-mint/40 hover:text-mint active:scale-95"
-        >
-          <ShoppingBasket size={17} strokeWidth={2.35} />
+        </Button>
+        <Button variant="soft" onClick={onOpenShopping}>
+          <ShoppingBasket size={17} strokeWidth={2.2} />
           买菜清单
-        </button>
+        </Button>
       </div>
     </section>
   )
@@ -321,53 +319,51 @@ function PlanSummary({
 
 function DishRow({
   dish,
-  meal,
   onOpen,
   onSwap,
   onRemove,
 }: {
   dish: PlanDish
-  meal: MealType
   onOpen: () => void
   onSwap: () => void
   onRemove: () => void
 }) {
-  const meta = mealMeta[meal]
   const cardRef = useRef<HTMLDivElement>(null)
   useRecommendationImpression(cardRef, dish.recommendation_id || "", dish.id)
   return (
-    <div ref={cardRef} className="flex items-center gap-3 py-3">
-      <button onClick={onOpen} className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-light to-pink-light" aria-label={`查看${dish.name}`}>
+    <div ref={cardRef} className="flex min-h-[84px] items-center gap-3 py-3">
+      <button onClick={onOpen} className="pressable h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-inset" aria-label={`查看${dish.name}`}>
         <DishImage dish={dish} className="h-full w-full" emojiSize="text-[30px]" />
       </button>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <div className="mb-1 truncate text-[15px] font-extrabold leading-tight">{dish.name}</div>
+        <div className="mb-1.5 truncate text-[15px] font-semibold leading-tight text-text">{dish.name}</div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {dish.category && <span className="max-w-[92px] truncate rounded-full bg-bg px-2 py-0.5 text-[10px] font-semibold text-text2">{dish.category}</span>}
-          <span className="flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[10px] font-semibold text-text2">
-            <Clock size={10} strokeWidth={2.5} />
-            {cookTimeText(dish)}
-          </span>
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${difficultyTone(dish.difficulty)}`}>{diffLabel(dish.difficulty)}</span>
+          {dish.category && <Tag className="max-w-[92px] truncate">{dish.category}</Tag>}
+          <Tag icon={<Clock size={10} strokeWidth={2.5} aria-hidden="true" />}>{cookTimeText(dish)}</Tag>
+          <Tag tone={difficultyTone(dish.difficulty)}>{diffLabel(dish.difficulty)}</Tag>
         </div>
       </button>
       <div className="flex shrink-0 items-center gap-1">
-        <button
+        <Button
+          variant="secondary"
+          size="icon-sm"
+          className="h-9 w-9"
           onClick={onSwap}
-          className={`flex h-9 w-9 items-center justify-center rounded-full ${meta.soft} ${meta.text} transition-all active:scale-90`}
           aria-label={`替换${dish.name}`}
           title="替换"
         >
-          <RefreshCw size={16} strokeWidth={2.35} />
-        </button>
-        <button
+          <RefreshCw size={15} strokeWidth={2.3} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="h-9 w-9 text-text3 hover:bg-red-light hover:text-red"
           onClick={onRemove}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-bg text-text3 transition-all hover:bg-red-light hover:text-red active:scale-90"
           aria-label={`移除${dish.name}`}
           title="移除"
         >
-          <Trash2 size={16} strokeWidth={2.25} />
-        </button>
+          <Trash2 size={15} strokeWidth={2.2} />
+        </Button>
       </div>
     </div>
   )
@@ -404,46 +400,37 @@ function MealPlanner({
   const minutes = totalCookTime(dishes)
 
   return (
-    <section className="overflow-hidden rounded-[24px] border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,.035),0_8px_24px_rgba(26,26,46,.05)]">
-      <div className="border-b border-border px-4 py-3">
+    <section className="overflow-hidden rounded-3xl bg-card shadow-card">
+      <div className="px-4 pb-1 pt-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] ${meta.soft} ${meta.text}`}>
-              <Icon size={23} strokeWidth={2.45} />
-            </span>
+            <IconTile icon={Icon} />
             <div className="min-w-0">
-              <div className="truncate text-[17px] font-extrabold leading-tight">{meta.label}</div>
-              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-text3">
+              <div className="truncate text-[17px] font-bold leading-tight">{meta.label}</div>
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-text3">
                 <span className="min-w-0 truncate">{meta.helper}</span>
                 {minutes > 0 && (
                   <>
                     <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-text4" />
-                    <span className="shrink-0">约 {minutes} 分钟</span>
+                    <span className="tabular shrink-0">约 {minutes} 分钟</span>
                   </>
                 )}
               </div>
             </div>
           </div>
-          <CountStepper value={target} onChange={onTargetChange} />
+          <CountStepper value={target} onChange={onTargetChange} label={meta.shortLabel} />
         </div>
       </div>
 
       <div className="px-4">
         {dishes.length === 0 ? (
-          <div className="py-7 text-center">
-            <div className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${meta.soft} ${meta.text}`}>
-              <UtensilsCrossed size={24} strokeWidth={2.35} />
-            </div>
-            <div className="text-sm font-bold text-text">还没选{meta.shortLabel}</div>
-            <div className="mt-1 text-[12px] text-text3">可以智能补齐，也可以自己挑</div>
-          </div>
+          <EmptyState icon={UtensilsCrossed} compact title={`还没选${meta.shortLabel}`} description="可以智能补齐，也可以自己挑" />
         ) : (
           <div className="divide-y divide-border/70">
             {dishes.map((dish) => (
               <DishRow
                 key={dish.id}
                 dish={dish}
-                meal={meal}
                 onOpen={() => onOpenDish(dish)}
                 onSwap={() => onSwapDish(dish.id)}
                 onRemove={() => onRemoveDish(dish.id)}
@@ -453,31 +440,19 @@ function MealPlanner({
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 border-t border-border bg-bg/55 px-4 py-3">
-        <button
-          onClick={onFill}
-          disabled={disabled || missing === 0}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-2xl bg-card text-[12px] font-extrabold text-text2 transition-all hover:text-primary active:scale-95 disabled:opacity-45"
-        >
-          <Plus size={15} strokeWidth={2.5} />
+      <div className="grid grid-cols-3 gap-2 px-4 pb-4 pt-2">
+        <Button variant="soft" size="sm" onClick={onFill} disabled={disabled || missing === 0}>
+          <Plus size={15} strokeWidth={2.4} />
           {missing > 0 ? `补 ${missing} 道` : "已够数"}
-        </button>
-        <button
-          onClick={onReplaceMeal}
-          disabled={disabled || target === 0}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-2xl bg-card text-[12px] font-extrabold text-text2 transition-all hover:text-primary active:scale-95 disabled:opacity-45"
-        >
-          <Dice5 size={15} strokeWidth={2.5} />
+        </Button>
+        <Button variant="soft" size="sm" onClick={onReplaceMeal} disabled={disabled || target === 0}>
+          <Dice5 size={15} strokeWidth={2.4} />
           换一批
-        </button>
-        <button
-          onClick={onOpenPicker}
-          disabled={disabled}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-2xl bg-card text-[12px] font-extrabold text-text2 transition-all hover:text-mint active:scale-95 disabled:opacity-45"
-        >
-          <Search size={15} strokeWidth={2.5} />
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onOpenPicker} disabled={disabled}>
+          <Search size={15} strokeWidth={2.4} />
           手动选
-        </button>
+        </Button>
       </div>
     </section>
   )
@@ -542,54 +517,39 @@ function DishPickerModal({
 
   return (
     <div className="fixed inset-0 z-[220] flex items-end justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/42" />
+      <div className="absolute inset-0 bg-black/40" />
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`挑选${meta.shortLabel}`}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[86vh] w-full max-w-[640px] flex-col rounded-t-[28px] bg-card shadow-[0_-8px_30px_rgba(0,0,0,.16)] animate-fadeUp"
+        className="relative flex max-h-[86vh] w-full max-w-[640px] flex-col rounded-t-3xl bg-card shadow-pop animate-fadeUp"
       >
-        <div className="shrink-0 px-5 pt-3">
-          <div className="mx-auto mb-4 h-1 w-11 rounded-full bg-border2" />
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="truncate text-lg font-extrabold">挑选{meta.shortLabel}</div>
-              <div className="mt-0.5 text-[12px] font-medium text-text3">{filtered.length} 道可选</div>
-            </div>
-            <button
-              onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg text-text3 transition-all hover:text-primary active:scale-95"
-              aria-label="关闭"
-            >
-              <X size={18} strokeWidth={2.35} />
-            </button>
-          </div>
+        <div className="shrink-0 px-5">
+          <SheetHeader title={`挑选${meta.shortLabel}`} description={`${filtered.length} 道可选`} onClose={onClose} />
 
           <label className="relative mb-3 block">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text3" size={17} strokeWidth={2.35} />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text3" size={17} strokeWidth={2.2} aria-hidden="true" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="搜索菜名、分类、配料"
-              className="h-11 w-full rounded-2xl border-[1.5px] border-border bg-bg pl-10 pr-4 text-sm font-medium outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(232,115,74,.12)]"
+              aria-label="搜索菜名、分类、配料"
+              className="h-12 w-full rounded-2xl bg-inset pl-11 pr-4 text-[15px] text-text outline-none transition-shadow placeholder:text-text3 focus:bg-card focus:shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
               autoFocus
             />
           </label>
 
-          <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-none">
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-3 scrollbar-none">
             {categories.map((item) => (
-              <button
-                key={item}
-                onClick={() => setCategory(item)}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-bold transition-all active:scale-95 ${
-                  category === item ? "border-primary bg-primary text-white" : "border-border bg-bg text-text2"
-                }`}
-              >
+              <Chip key={item} size="sm" selected={category === item} onClick={() => setCategory(item)}>
                 {item}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
 
-        <div className="app-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+        <div className="app-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           {isLoading ? (
             <div className="space-y-2 py-3">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -597,13 +557,7 @@ function DishPickerModal({
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="py-14 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-bg text-text3">
-                <Search size={23} strokeWidth={2.35} />
-              </div>
-              <div className="text-sm font-bold text-text2">没有找到合适的菜</div>
-              <div className="mt-1 text-[12px] text-text3">换个关键词或分类试试</div>
-            </div>
+            <EmptyState icon={Search} title="没有找到合适的菜" description="换个关键词或分类试试" />
           ) : (
             <div className="divide-y divide-border/70">
               {filtered.map((dish) => {
@@ -611,13 +565,13 @@ function DishPickerModal({
                 const selectedHere = selectedMeal === meal
                 const selectedOther = selectedMeal && selectedMeal !== meal
                 return (
-                  <div key={dish.id} className="flex items-center gap-3 py-3">
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-primary-light to-pink-light">
+                  <div key={dish.id} className="flex min-h-[72px] items-center gap-3 py-3">
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-inset">
                       <DishImage dish={dish} className="h-full w-full" emojiSize="text-[27px]" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-extrabold">{dish.name}</div>
-                      <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-text3">
+                      <div className="truncate text-[15px] font-semibold text-text">{dish.name}</div>
+                      <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-text3">
                         {dish.category && <span className="max-w-[84px] truncate">{dish.category}</span>}
                         {dish.category && <span className="h-[3px] w-[3px] rounded-full bg-text4" />}
                         <span>{cookTimeText(dish)}</span>
@@ -626,28 +580,19 @@ function DishPickerModal({
                       </div>
                     </div>
                     {selectedOther ? (
-                      <button
-                        disabled
-                        className="h-9 shrink-0 rounded-full bg-bg px-3 text-[11px] font-extrabold text-text3"
-                      >
+                      <Button variant="soft" size="sm" disabled className="text-text3">
                         已在{mealMeta[selectedMeal].shortLabel}
-                      </button>
+                      </Button>
                     ) : selectedHere ? (
-                      <button
-                        onClick={() => onRemove(meal, dish.id)}
-                        className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-red-light px-3 text-[12px] font-extrabold text-red transition-all active:scale-95"
-                      >
+                      <Button variant="danger" size="sm" onClick={() => onRemove(meal, dish.id)}>
                         <X size={13} strokeWidth={2.5} />
                         移除
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        onClick={() => onAdd(dish)}
-                        className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-extrabold text-white transition-all active:scale-95 ${meta.accent}`}
-                      >
+                      <Button size="sm" onClick={() => onAdd(dish)}>
                         <Plus size={13} strokeWidth={2.7} />
                         加入
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )
@@ -662,11 +607,11 @@ function DishPickerModal({
 
 function LoadingState() {
   return (
-    <div className="px-5 py-4">
+    <div className="px-4 pt-2">
       <div className="mx-auto max-w-[640px] space-y-4">
-        <div className="h-[194px] rounded-[24px] skeleton" />
-        <div className="h-[180px] rounded-[24px] skeleton" />
-        <div className="h-[180px] rounded-[24px] skeleton" />
+        <div className="h-[214px] rounded-3xl skeleton" />
+        <div className="h-[180px] rounded-3xl skeleton" />
+        <div className="h-[180px] rounded-3xl skeleton" />
       </div>
     </div>
   )
@@ -922,7 +867,7 @@ export default function Tomorrow() {
   }
 
   return (
-    <div className="animate-fadeUp pb-[116px]">
+    <div className="animate-fadeUp pb-[calc(128px+env(safe-area-inset-bottom))]">
       {createPortal(<div ref={confettiRef} className="fixed inset-0 z-50 pointer-events-none overflow-hidden" />, document.body)}
 
       <PageHeader
@@ -935,8 +880,8 @@ export default function Tomorrow() {
       {loading ? (
         <LoadingState />
       ) : (
-        <main className="px-5 py-4">
-          <div className="mx-auto max-w-[640px] space-y-4">
+        <main className="px-4 pt-2">
+          <div className="mx-auto max-w-[640px] space-y-5">
             <PlanSummary
               dateLabel={tomorrowLabel}
               totalCount={totalCount}
@@ -950,21 +895,17 @@ export default function Tomorrow() {
             />
 
             <section>
-              <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="mb-3 flex items-end justify-between gap-3 px-1">
                 <div>
-                  <div className="text-[15px] font-extrabold">偏好</div>
-                  <div className="text-[11px] font-medium text-text3">生成和替换都会按这里来</div>
+                  <h2 className="text-[17px] font-bold tracking-tight">偏好</h2>
+                  <p className="mt-0.5 text-[12px] text-text3">生成和替换都会按这里来</p>
                 </div>
-                <button
-                  onClick={() => generateAll()}
-                  disabled={disabled}
-                  className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-bg px-3 text-[12px] font-extrabold text-text2 transition-all hover:text-primary active:scale-95 disabled:opacity-45"
-                >
-                  <Dice5 size={14} strokeWidth={2.5} />
+                <Button variant="ghost" size="sm" onClick={() => generateAll()} disabled={disabled}>
+                  <Dice5 size={15} strokeWidth={2.3} />
                   试一版
-                </button>
+                </Button>
               </div>
-              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 pt-0.5 scrollbar-none">
                 {profileOptions.map((option) => (
                   <ProfileButton
                     key={option.key}
@@ -1009,26 +950,27 @@ export default function Tomorrow() {
 
       {!loading && (
         <div
-          className="fixed bottom-0 left-0 right-0 z-[110] border-t border-glass-border glass px-5 pt-3 shadow-[0_-10px_28px_rgba(26,26,46,.07)]"
+          className="fixed inset-x-0 bottom-0 z-[110] px-3"
           style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
         >
-          <div className="mx-auto flex max-w-[640px] items-center gap-3">
+          <div className="glass mx-auto flex max-w-[616px] items-center gap-3 rounded-3xl py-2.5 pl-5 pr-2.5 shadow-float">
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[12px] font-bold text-text2">
+              <div className="truncate text-[14px] font-semibold text-text">
                 {totalCount > 0 ? `${tomorrowLabel} · ${totalCount} 道菜` : "还没有选择菜品"}
               </div>
-              <div className="truncate text-[11px] font-medium text-text3">
+              <div className="mt-0.5 truncate text-[12px] text-text3">
                 {hasSavedPlan ? (hasChanges ? "保存后会覆盖原明日菜单" : "当前菜单已同步到买菜清单") : "保存后自动生成买菜清单"}
               </div>
             </div>
-            <button
+            <Button
+              size="lg"
+              className="min-w-[136px]"
               onClick={savePlan}
               disabled={savePlanMut.isPending || totalCount === 0 || (hasSavedPlan && !hasChanges)}
-              className="flex h-12 min-w-[148px] items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-extrabold text-white transition-all hover:bg-primary-dark active:scale-95 disabled:opacity-50"
             >
               <Check size={17} strokeWidth={2.6} />
               {savePlanMut.isPending ? "保存中" : hasSavedPlan ? (hasChanges ? "更新菜单" : "已保存") : "保存菜单"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
